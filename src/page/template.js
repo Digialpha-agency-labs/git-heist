@@ -24,6 +24,14 @@ export function page({ words: w, data, file = 'index.html', otherGame, css, js, 
 <meta http-equiv="Content-Security-Policy" content="${POLICY}">
 <title>${esc(w.title)}</title>
 <meta name="description" content="${esc(w.description)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(w.title)}">
+<meta property="og:description" content="${esc(w.description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}docs/share.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}${name}">
 <link rel="alternate" hreflang="fa" href="${SITE}fa/${name}">
