@@ -1,0 +1,17 @@
+{
+  "name": "express",
+  "title": "Express withdrawals for a fee",
+  "spec": [
+    "{ who, do: 'withdraw', amount, express: true } pays out exactly the amount and takes a fee on top from the balance: 1 % of the amount, rounded up to a whole cent, but at least 50 cents. It answers { ok: true, balance, fee }.",
+    "It is refused if the balance does not cover amount and fee together. Ordinary withdrawals stay free."
+  ],
+  "steps": [
+    { "who": "anton", "do": "deposit", "amount": 100000, "expect": { "ok": true, "balance": 100000 } },
+    { "who": "anton", "do": "withdraw", "amount": 20001, "express": true, "expect": { "ok": true, "balance": 79798, "fee": 201 }, "paid": [{ "amount": 20001 }] },
+    { "who": "anton", "do": "withdraw", "amount": 100, "express": true, "expect": { "ok": true, "balance": 79648, "fee": 50 }, "paid": [{ "amount": 100 }] },
+    { "who": "anton", "do": "withdraw", "amount": 79648, "express": true, "expect": { "ok": false } },
+    { "who": "anton", "do": "withdraw", "amount": 78859, "express": true, "expect": { "ok": true, "balance": 0, "fee": 789 }, "paid": [{ "amount": 78859 }] },
+    { "who": "selma", "do": "deposit", "amount": 500, "expect": { "ok": true, "balance": 500 } },
+    { "who": "selma", "do": "withdraw", "amount": 500, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 500 }] }
+  ]
+}

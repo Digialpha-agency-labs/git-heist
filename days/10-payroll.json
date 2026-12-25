@@ -1,0 +1,21 @@
+{
+  "name": "payroll",
+  "title": "Pay all wages at once",
+  "spec": [
+    "{ who, do: 'pay-all', list: [{ to, amount }, ...] } sends money to 1 to 20 customers in one go and answers { ok: true, balance } of the sender.",
+    "All or nothing: if one line is wrong or the balance does not cover the sum, nobody gets anything. The same name may stand in the list twice. Nobody can pay themselves."
+  ],
+  "steps": [
+    { "who": "bosse", "do": "deposit", "amount": 100000, "expect": { "ok": true, "balance": 100000 } },
+    { "who": "bosse", "do": "pay-all", "list": [{ "to": "lasse", "amount": 60000 }, { "to": "inga", "amount": 40001 }], "expect": { "ok": false } },
+    { "who": "bosse", "do": "pay-all", "list": [{ "to": "lasse", "amount": 100 }, { "to": "inga", "amount": 0 }], "expect": { "ok": false } },
+    { "who": "bosse", "do": "pay-all", "list": [], "expect": { "ok": false } },
+    { "who": "lasse", "do": "balance", "expect": { "ok": true, "balance": 0 } },
+    { "who": "bosse", "do": "pay-all", "list": [{ "to": "lasse", "amount": 25000 }, { "to": "inga", "amount": 30000 }, { "to": "lasse", "amount": 5000 }], "expect": { "ok": true, "balance": 40000 } },
+    { "together": [
+      { "who": "lasse", "do": "withdraw", "amount": 30000, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 30000 }] },
+      { "who": "inga", "do": "withdraw", "amount": 30000, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 30000 }] }
+    ] },
+    { "who": "bosse", "do": "balance", "expect": { "ok": true, "balance": 40000 } }
+  ]
+}

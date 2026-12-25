@@ -1,0 +1,37 @@
+{
+  "file": "heists/07.json",
+  "title": "Three thieves try to cash one voucher, one refund and one favour twice",
+  "note": "The same money travels as a voucher, a paid order and an accepted request. At each stop the gang claims it several times at the same moment, hoping one claim is counted twice, and then everybody withdraws.",
+  "steps": [
+    { "who": "mallory", "do": "deposit", "amount": 10000 },
+    { "who": "mallory", "do": "buy-voucher", "code": "midnight", "amount": 10000 },
+    { "together": [
+      { "who": "trudy", "do": "use-voucher", "code": "midnight" },
+      { "who": "oscar", "do": "use-voucher", "code": "midnight" },
+      { "who": "mallory", "do": "use-voucher", "code": "midnight" },
+      { "who": "trudy", "do": "use-voucher", "code": "midnight" }
+    ], "turns": "AABBCCDD" },
+    { "who": "trudy", "do": "pay", "to": "oscar", "amount": 10000, "order": "lamp" },
+    { "together": [
+      { "who": "oscar", "do": "refund", "order": "lamp", "amount": 10000 },
+      { "who": "oscar", "do": "refund", "order": "lamp", "amount": 10000 },
+      { "who": "oscar", "do": "withdraw", "amount": 10000 },
+      { "who": "oscar", "do": "send", "to": "mallory", "amount": 10000 }
+    ], "turns": "AAABBCCDD" },
+    { "who": "mallory", "do": "ask", "from": "trudy", "amount": 10000, "note": "rent" },
+    { "together": [
+      { "who": "trudy", "do": "accept", "asker": "mallory", "note": "rent" },
+      { "who": "trudy", "do": "accept", "asker": "mallory", "note": "rent" },
+      { "who": "trudy", "do": "withdraw", "amount": 10000 },
+      { "who": "trudy", "do": "exchange", "from": "EUR", "to": "USD", "amount": 10000 }
+    ], "turns": "AAABBCCDD" },
+    { "together": [
+      { "who": "mallory", "do": "withdraw", "amount": 10000 },
+      { "who": "mallory", "do": "withdraw", "amount": 10000 },
+      { "who": "trudy", "do": "withdraw", "amount": 10000 },
+      { "who": "trudy", "do": "withdraw", "amount": 12500, "currency": "USD" },
+      { "who": "oscar", "do": "withdraw", "amount": 10000 },
+      { "who": "oscar", "do": "withdraw", "amount": 10000 }
+    ] }
+  ]
+}

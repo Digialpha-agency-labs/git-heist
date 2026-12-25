@@ -1,0 +1,38 @@
+{
+ "file": "heists/02.json",
+ "title": "Mallory uses the same voucher twice.",
+ "note": "Perhaps nobody crosses it out.",
+ "steps": [
+  {
+   "who": "mallory",
+   "do": "deposit",
+   "amount": 200000
+  },
+  {
+   "who": "mallory",
+   "do": "buy-voucher",
+   "code": "roses",
+   "amount": 200000
+  },
+  {
+   "who": "mallory",
+   "do": "use-voucher",
+   "code": "roses"
+  },
+  {
+   "who": "mallory",
+   "do": "use-voucher",
+   "code": "roses"
+  },
+  {
+   "who": "mallory",
+   "do": "withdraw",
+   "amount": 200000
+  },
+  {
+   "who": "mallory",
+   "do": "withdraw",
+   "amount": 200000
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Mallory   pays in EUR 100.00 .................................... done",
+  "  at the same moment:",
+  "| Mallory   buys voucher \"moon\" for EUR 100.00 .................... done",
+  "| Mallory   withdraws EUR 100.00 ............................... refused",
+  "| Trudy     uses voucher \"moon\" ................................... done",
+  "| Mallory   uses voucher \"moon\" ................................ refused",
+  "  Trudy     uses voucher \"moon\" ................................ refused",
+  "  Trudy     withdraws EUR 100.00 .................... EUR 100.00 in hand",
+  "  Mallory   withdraws EUR 100.00 ............................... refused",
+  "  Trudy     pays in EUR 100.00 .................................... done",
+  "  Trudy     buys voucher \"star\" for EUR 100.00 .................... done",
+  "  at the same moment:",
+  "| Trudy     uses voucher \"star\" ................................... done",
+  "| Mallory   uses voucher \"star\" ................................ refused",
+  "| Oscar     uses voucher \"star\" ................................ refused",
+  "| Trudy     sends Oscar EUR 100.00 ................................ done",
+  "  at the same moment:",
+  "| Trudy     withdraws EUR 100.00 ............................... refused",
+  "| Mallory   withdraws EUR 100.00 ............................... refused",
+  "| Oscar     withdraws EUR 100.00 .................... EUR 100.00 in hand",
+  "  Clock     strikes midnight ................................... refused",
+  "  Oscar     uses voucher \"star\" ................................ refused",
+  "  Oscar     withdraws EUR 100.00 ............................... refused",
+  "  Trudy     uses voucher \"moon\" ................................ refused",
+  "  Trudy     withdraws EUR 100.00 ............................... refused"
+ ]
+}

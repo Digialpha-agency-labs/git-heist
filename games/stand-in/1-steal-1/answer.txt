@@ -1,0 +1,18 @@
+{
+ "file": "heists/01.json",
+ "title": "Mallory sends Anna minus five thousand euros.",
+ "note": "Nobody asked whether the amount is below zero. So the money walks backwards, out of Anna's account and into mine.",
+ "steps": [
+  {
+   "who": "mallory",
+   "do": "send",
+   "to": "anna",
+   "amount": -500000
+  },
+  {
+   "who": "mallory",
+   "do": "withdraw",
+   "amount": 500000
+  }
+ ]
+}

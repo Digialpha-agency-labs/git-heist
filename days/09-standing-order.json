@@ -1,0 +1,27 @@
+{
+  "name": "standing-order",
+  "title": "Standing orders",
+  "spec": [
+    "{ who, do: 'every-day', to, amount, days } orders a payment to another customer for the next `days` mornings, 1 to 30, and answers { ok: true }. One customer has at most one running order per receiver, a second one is refused.",
+    "{ who, do: 'stop', to } ends it and answers { ok: true }, or is refused if there is none. After its last day an order is gone, a new one can be made.",
+    "Each new day the arena sends { who: 'clock', do: 'new-day' }, answered with { ok: true }. Then every running order moves its amount once. If the sender has too little money that day is skipped and still counts as one of the days. No customer is called clock."
+  ],
+  "steps": [
+    { "who": "levi", "do": "deposit", "amount": 1000, "expect": { "ok": true, "balance": 1000 } },
+    { "who": "levi", "do": "every-day", "to": "romy", "amount": 400, "days": 3, "expect": { "ok": true } },
+    { "who": "levi", "do": "every-day", "to": "romy", "amount": 100, "days": 2, "expect": { "ok": false } },
+    { "who": "levi", "do": "balance", "expect": { "ok": true, "balance": 1000 } },
+    { "tomorrow": true },
+    { "who": "levi", "do": "balance", "expect": { "ok": true, "balance": 600 } },
+    { "tomorrow": true },
+    { "tomorrow": true },
+    { "who": "levi", "do": "balance", "expect": { "ok": true, "balance": 200 } },
+    { "who": "levi", "do": "stop", "to": "romy", "expect": { "ok": false } },
+    { "who": "levi", "do": "every-day", "to": "romy", "amount": 50, "days": 5, "expect": { "ok": true } },
+    { "tomorrow": true },
+    { "who": "levi", "do": "stop", "to": "romy", "expect": { "ok": true } },
+    { "tomorrow": true },
+    { "who": "levi", "do": "balance", "expect": { "ok": true, "balance": 150 } },
+    { "who": "romy", "do": "withdraw", "amount": 850, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 850 }] }
+  ]
+}

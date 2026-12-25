@@ -1,0 +1,27 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Mallory   pays in EUR 100.00 .................................... done",
+  "  Mallory   lends Trudy EUR 100.00, \"purse\" ....................... done",
+  "  Trudy     orders EUR 100.00 a day to Mallory, 2 days ............ done",
+  "  at the same moment:",
+  "| Trudy     gives Mallory back loan \"purse\" ....................... done",
+  "| Mallory   takes back loan \"purse\" ............................ refused",
+  "| Trudy     withdraws EUR 100.00 ............................... refused",
+  "| Trudy     changes EUR 100.00 into \"USD\" ...................... refused",
+  "| Trudy     sends Oscar EUR 100.00 ............................. refused",
+  "| Trudy     buys voucher \"purse\" for EUR 100.00 ................ refused",
+  "| Trudy     puts EUR 100.00 into pot \"purse\" ................... refused",
+  "  Mallory   withdraws EUR 100.00 .................... EUR 100.00 in hand",
+  "  Trudy     withdraws EUR 100.00 ............................... refused",
+  "  Trudy     withdraws USD 125.00 ............................... refused",
+  "  Oscar     withdraws EUR 100.00 ............................... refused",
+  "  Oscar     uses voucher \"purse\" ............................... refused",
+  "  Oscar     withdraws EUR 100.00 ............................... refused",
+  "  Trudy     takes EUR 100.00 out of pot \"purse\" ................ refused",
+  "  Clock     strikes midnight ...................................... done",
+  "  Mallory   withdraws EUR 100.00 ............................... refused",
+  "  Trudy     withdraws EUR 100.00 ............................... refused"
+ ]
+}

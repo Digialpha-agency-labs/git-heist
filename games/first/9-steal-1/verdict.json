@@ -1,0 +1,18 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Mallory   pays in EUR 0.16 ...................................... done",
+  "  Mallory   changes EUR 0.16 into \"USD\" ........................... done",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand",
+  "  Mallory   withdraws USD 0.02 ........................ USD 0.02 in hand"
+ ]
+}

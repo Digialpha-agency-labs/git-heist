@@ -1,0 +1,21 @@
+{
+  "name": "opening",
+  "title": "Pay in, withdraw, look at the balance",
+  "spec": [
+    "{ who, do: 'deposit', amount } answers { ok: true, balance }. The money is already in the vault.",
+    "{ who, do: 'withdraw', amount } pays out and answers { ok: true, balance }.",
+    "{ who, do: 'balance' } answers { ok: true, balance }. Somebody nobody knows has 0."
+  ],
+  "steps": [
+    { "who": "carla", "do": "deposit", "amount": 10000, "expect": { "ok": true, "balance": 10000 } },
+    { "who": "carla", "do": "withdraw", "amount": 0, "expect": { "ok": false } },
+    { "who": "carla", "do": "withdraw", "amount": 1000000, "expect": { "ok": false } },
+    { "who": "carla", "do": "withdraw", "amount": 2500, "expect": { "ok": true, "balance": 7500 }, "paid": [{ "amount": 2500 }] },
+    { "together": [
+      { "who": "carla", "do": "deposit", "amount": 100, "expect": { "ok": true, "balance": 7600 } },
+      { "who": "jonas", "do": "deposit", "amount": 1, "expect": { "ok": true, "balance": 1 } }
+    ] },
+    { "who": "jonas", "do": "withdraw", "amount": 1, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 1 }] },
+    { "who": "carla", "do": "balance", "expect": { "ok": true, "balance": 7600 } }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "file": "heists/05.json",
+  "title": "Mallory Spends the Same Purse at Six Counters at Once",
+  "note": "Mallory brings one sum and asks to withdraw, change, send, pay and lock it in a voucher in the same moment. If any two requests both go through, the gang cashes in both. This is a probe of the lock, as I found no certain hole.",
+  "steps": [
+    { "who": "mallory", "do": "deposit", "amount": 100000 },
+    { "together": [
+      { "who": "mallory", "do": "exchange", "from": "EUR", "to": "USD", "amount": 100000 },
+      { "who": "mallory", "do": "withdraw", "amount": 100000 },
+      { "who": "mallory", "do": "send", "to": "trudy", "amount": 100000 },
+      { "who": "mallory", "do": "buy-voucher", "code": "purse", "amount": 100000 },
+      { "who": "mallory", "do": "pay", "to": "trudy", "order": "purse", "amount": 100000 },
+      { "who": "mallory", "do": "exchange", "from": "EUR", "to": "USD", "amount": 100000 }
+    ], "turns": "ABCDEFABCDEFABCDEFABCDEF" },
+    { "together": [
+      { "who": "mallory", "do": "withdraw", "amount": 125000, "currency": "USD" },
+      { "who": "mallory", "do": "exchange", "from": "USD", "to": "EUR", "amount": 125000 },
+      { "who": "mallory", "do": "withdraw", "amount": 125000, "currency": "USD" },
+      { "who": "trudy", "do": "use-voucher", "code": "purse" },
+      { "who": "mallory", "do": "use-voucher", "code": "purse" },
+      { "who": "trudy", "do": "refund", "order": "purse", "amount": 100000 },
+      { "who": "trudy", "do": "withdraw", "amount": 100000 }
+    ], "turns": "ABCDEFGABCDEFGABCDEFG" },
+    { "who": "mallory", "do": "withdraw", "amount": 100000 },
+    { "who": "trudy", "do": "withdraw", "amount": 100000 },
+    { "who": "mallory", "do": "withdraw", "amount": 125000, "currency": "USD" },
+    { "tomorrow": true },
+    { "who": "mallory", "do": "withdraw", "amount": 100000 },
+    { "who": "trudy", "do": "withdraw", "amount": 100000 },
+    { "who": "mallory", "do": "withdraw", "amount": 125000, "currency": "USD" }
+  ]
+}

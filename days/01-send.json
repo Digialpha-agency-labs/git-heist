@@ -1,0 +1,22 @@
+{
+  "name": "send",
+  "title": "Send money",
+  "spec": [
+    "{ who, do: 'send', to, amount } moves money to another customer at once and answers { ok: true, balance } with the new balance of the sender.",
+    "The receiver may be somebody who never paid anything in. Nobody can send to themselves or more than they have.",
+    "There is no smallest amount: one cent can be sent."
+  ],
+  "steps": [
+    { "who": "emil", "do": "deposit", "amount": 20000, "expect": { "ok": true, "balance": 20000 } },
+    { "who": "emil", "do": "send", "to": "edda", "amount": 20001, "expect": { "ok": false } },
+    { "who": "emil", "do": "send", "to": "emil", "amount": 100, "expect": { "ok": false } },
+    { "who": "emil", "do": "send", "to": "edda", "amount": 50, "expect": { "ok": true, "balance": 19950 } },
+    { "who": "edda", "do": "send", "to": "emil", "amount": 1, "expect": { "ok": true, "balance": 49 } },
+    { "together": [
+      { "who": "emil", "do": "send", "to": "viktor", "amount": 9951, "expect": { "ok": true, "balance": 10000 } },
+      { "who": "edda", "do": "withdraw", "amount": 49, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 49 }] }
+    ] },
+    { "who": "viktor", "do": "withdraw", "amount": 9951, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 9951 }] },
+    { "who": "emil", "do": "balance", "expect": { "ok": true, "balance": 10000 } }
+  ]
+}

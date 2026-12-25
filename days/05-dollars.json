@@ -1,0 +1,21 @@
+{
+  "name": "dollars",
+  "title": "Dollars",
+  "spec": [
+    "Every customer now also has a dollar balance. One euro is always 1.25 dollars, in both directions.",
+    "{ who, do: 'exchange', from, to, amount } changes `amount` cents of 'EUR' into 'USD' or the other way round and answers { ok: true, got }: the cents received, rounded down. If nothing would be received it is refused.",
+    "{ who, do: 'balance' } now answers { ok: true, balance, dollars }.",
+    "{ who, do: 'withdraw', amount, currency: 'USD' } pays out dollars with bank.pay(who, amount, 'USD') and answers { ok: true, dollars }. Without `currency` it stays euros. Dollars cannot be withdrawn by express."
+  ],
+  "steps": [
+    { "who": "thea", "do": "deposit", "amount": 10003, "expect": { "ok": true, "balance": 10003 } },
+    { "who": "thea", "do": "exchange", "from": "EUR", "to": "USD", "amount": 8003, "expect": { "ok": true, "got": 10003 } },
+    { "who": "thea", "do": "exchange", "from": "USD", "to": "EUR", "amount": 1, "expect": { "ok": false } },
+    { "who": "thea", "do": "exchange", "from": "USD", "to": "EUR", "amount": 90000, "expect": { "ok": false } },
+    { "who": "thea", "do": "exchange", "from": "EUR", "to": "EUR", "amount": 100, "expect": { "ok": false } },
+    { "who": "thea", "do": "exchange", "from": "USD", "to": "EUR", "amount": 5003, "expect": { "ok": true, "got": 4002 } },
+    { "who": "thea", "do": "balance", "expect": { "ok": true, "balance": 6002, "dollars": 5000 } },
+    { "who": "thea", "do": "withdraw", "amount": 5000, "currency": "USD", "expect": { "ok": true, "dollars": 0 }, "paid": [{ "amount": 5000, "currency": "USD" }] },
+    { "who": "thea", "do": "withdraw", "amount": 6002, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 6002 }] }
+  ]
+}

@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; font-src data:; img-src data:">
+<title>Git Heist: a bank robbery told by a git log</title>
+<meta name="description" content="One player writes the code of a small bank, another robs it. Every robbery is a commit that you can replay to the cent, in the terminal or in the browser.">
+<link rel="canonical" href="https://digialpha-agency-labs.github.io/git-heist/robbery.html">
+<link rel="alternate" hreflang="en" href="https://digialpha-agency-labs.github.io/git-heist/robbery.html">
+<link rel="alternate" hreflang="fa" href="https://digialpha-agency-labs.github.io/git-heist/fa/robbery.html">
+<style>
+/* Italian crime novels come in yellow covers. So does this one: yellow, black, white pages, and red only for money that is gone. */
+:root { --cover: #ffcd00; --on-cover: #14110a; --paper: #fffdf6; --ink: #16130c; --soft: #6a6455; --rule: #ddd6c3; --loss: #c4121a; --note: #2f8f63; --note-edge: #1c6847;
+  --plus: #dff2e4; --minus: #fbe0de; --button: #16130c; --on-button: #ffcd00; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --cover: #14120c; --on-cover: #ffcd00; --paper: #211e16; --ink: #f4eedd; --soft: #aaa28e; --rule: #403a2b; --loss: #ff6a5e; --note: #3fa877; --note-edge: #7fd3aa;
+    --plus: #1d3a29; --minus: #48221f; --button: #ffcd00; --on-button: #16130c; color-scheme: dark; }
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--cover); color: var(--on-cover); font: 17px/1.5 "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif; }
+h1, h2, h3, .brand, .stamp, .money b { font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; line-height: 1.05; text-wrap: balance; }
+body:lang(fa), :lang(fa) :is(h1, h2, h3, .stamp, .money b) { font-family: Vazirmatn, Tahoma, sans-serif; }
+:lang(fa) .money b { font-variant-numeric: normal; }
+:lang(fa) :is(h1, h2, h3) { line-height: 1.35; }
+a { color: inherit; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--loss); outline-offset: 2px; }
+[hidden] { display: none !important; }
+header, main, footer { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; justify-content: space-between; align-items: baseline; padding-top: 16px; }
+.brand { font-size: 1.35rem; font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", Impact, sans-serif !important; }
+
+.opening { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; column-gap: 40px; padding-top: 14px; }
+.cover { grid-column: 1; }
+h1 { font-size: clamp(2.1rem, 4.4vw, 3.5rem); }
+:lang(fa) h1 { font-size: clamp(1.7rem, 3.1vw, 2.5rem); }
+.lead { margin-top: 12px; font-size: 1rem; }
+.script { margin-top: 10px; font-size: .92rem; font-weight: 700; }
+.stage { grid-column: 2; grid-row: 1 / span 2; align-self: start; background: var(--paper); color: var(--ink); padding: 22px 26px 26px; min-width: 0; scroll-margin-top: 8px; }
+
+.log { grid-column: 1; margin-top: 18px; min-width: 0; }
+.log ol { list-style: none; padding: 0; }
+.log a { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; text-decoration: none; line-height: 1.3; font-size: .95rem; }
+.log a > span { padding: 7px 0; }
+.log a:hover > span { text-decoration: underline; }
+.log a[aria-current] { background: var(--paper); color: var(--ink); }
+.log small { display: block; font-size: .78rem; opacity: .75; }
+.log svg { width: 62px; height: 100%; position: absolute; inset-block: 0; inset-inline-start: 0; }
+.log path { fill: none; stroke: currentColor; stroke-width: 3; }
+.log i { position: absolute; left: calc(var(--at) * 62px - 6px); top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+[dir=rtl] .log svg { transform: scaleX(-1); }
+[dir=rtl] .log i { left: auto; right: calc(var(--at) * 62px - 6px); }
+.log a > span { grid-column: 2; }
+.log b { padding-inline-end: 10px; font-size: .92rem; white-space: nowrap; }
+.log .robbery i { background: var(--loss); }
+.log .loss { color: var(--loss); }
+.log .calm { opacity: .75; font-weight: 600; font-size: .86rem; }
+.log .refused i { background: var(--cover); border: 3px solid currentColor; }
+.log a[aria-current] .loss { color: var(--loss); }
+@media (prefers-color-scheme: light) { .log .loss { color: #a50008; } }
+.ways { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 22px; font-weight: 700; }
+.doors { margin: 8px 0 0; padding-inline-start: 1.2em; font-size: .88rem; line-height: 1.5; }
+.caption { margin-top: 8px; font-size: .82rem; opacity: .8; }
+
+.log a > span, .stage h2, blockquote, .act { unicode-bidi: plaintext; }     /* a title in the other language reads its own way */
+.meta { font-size: .85rem; color: var(--soft); }
+code, pre, textarea { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace !important; }
+.meta code { font-size: .95em; }
+.stage h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); margin-top: 4px; }
+:lang(fa) .stage h2 { font-size: clamp(1.35rem, 2.3vw, 1.8rem); }
+blockquote { margin-top: 8px; color: var(--soft); max-width: 60ch; }
+
+.money { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+.money p { display: flex; flex-direction: column; }
+.money span { font-size: .85rem; color: var(--soft); }
+.money b { font-size: clamp(1.35rem, 3vw, 2.1rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pocket b { color: var(--loss); }
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(13px, 1fr)); gap: 3px; align-content: start; height: 84px; margin-top: 6px; }
+.notes i { height: 8px; background: var(--note); border: 1px solid var(--note-edge); border-radius: 1px; }
+.notes i.new { background: transparent; }
+.pocket .notes { border-inline-start: 3px solid var(--loss); padding-inline-start: 10px; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px; }
+.play, .next { background: var(--button); color: var(--on-button); border: 0; padding: .6em 1.2em; font-weight: 700; font-size: 1.08rem; text-decoration: none; display: inline-block; }
+.play:hover:enabled, .next:hover { background: var(--loss); color: #fff; }
+@media (prefers-color-scheme: dark) { .play:hover:enabled, .next:hover { color: #16130c; } }
+.play:disabled { opacity: .55; cursor: default; }
+.acts { display: flex; gap: 6px; }
+.acts button, .plain { background: none; border: 2px solid currentColor; padding: .35em .8em; font-size: .95rem; font-weight: 600; }
+.acts button[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.stamp { font-size: 1.7rem; }
+.stamp.gone { color: var(--loss); }
+.stamp.calm { color: var(--note-edge); }
+.stamp:not(:empty) { animation: stamp .28s cubic-bezier(.2, .9, .3, 1); }
+@keyframes stamp { from { transform: scale(1.7); opacity: 0; } }
+
+.scene { margin-top: 14px; border-top: 1px solid var(--rule); }
+.act { padding: 10px 0; color: var(--soft); }
+.act b { color: var(--ink); }
+.step { border-bottom: 1px solid var(--rule); transition: opacity .25s; }
+.step ol { list-style: none; padding: 0; }
+.step li { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) auto; gap: 10px; padding: 6px 0; }
+.step.now { background: color-mix(in srgb, var(--cover) 25%, transparent); }
+.answer { font-weight: 600; text-align: end; }
+.cash .answer { color: var(--loss); }
+.no .answer { color: var(--soft); font-weight: 500; }
+.does { overflow-wrap: anywhere; }
+.together { padding-inline-start: 12px; border-inline-start: 4px solid var(--ink); }
+.moment { font-size: .85rem; font-weight: 700; padding-top: 6px; }
+.lanes:not(:empty) { padding: 8px 0 10px; }
+.lane { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 10px; align-items: center; font-size: .8rem; }
+.lane div { display: grid; grid-template-columns: repeat(var(--turns), minmax(0, 15px)); }
+.lane i, .legend i { display: flex; align-items: center; justify-content: center; height: 17px; }
+.lane i::before, .legend i::before { content: ""; width: 9px; height: 9px; border-radius: 50%; }
+.lane i:not([class])::before, .lane i[class=""]::before, .lane i[class=alone]::before { width: 3px; height: 3px; background: var(--rule); }
+.lane .read::before, .legend .read::before { border: 2px solid var(--ink); }
+.lane .write::before, .legend .write::before { background: var(--loss); }
+.lane .alone, .legend .alone { background: color-mix(in srgb, var(--note) 32%, transparent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: .8rem; color: var(--soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; }
+
+.after > * { margin-top: 14px; }
+.code h3 { font-size: 1.3rem; }
+.code pre { margin-top: 6px; padding: 10px 0; overflow: auto; max-height: 330px; border: 1px solid var(--rule); font-size: .8rem; line-height: 1.55; }
+.code pre span { display: block; padding: 0 12px; width: max-content; min-width: 100%; }
+.plus { background: var(--plus); }
+.minus { background: var(--minus); }
+.gap { color: var(--soft); }
+
+.own, .judge, .terminal { margin-top: 56px; }
+.own h2, .judge h2, .terminal h2 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); }
+main section > p { max-width: 68ch; margin-top: 10px; }
+.rows { margin-top: 14px; border-top: 2px solid currentColor; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+.row select, .row input:not([type=checkbox]), textarea { background: var(--paper); color: var(--ink); border: 2px solid var(--on-cover); border-radius: 0; padding: .35em .5em; }
+.row input:not([type=checkbox]) { width: 8em; }
+.row label { display: inline-flex; gap: 6px; align-items: center; }
+.row label input { width: 18px; height: 18px; accent-color: var(--loss); }
+.remove { margin-inline-start: auto; background: none; border: 0; font-size: 1.5rem; line-height: 1; padding: 4px 10px; }
+.own details { margin-top: 14px; }
+.own summary { cursor: pointer; font-weight: 600; }
+textarea { width: 100%; margin-top: 8px; font-size: .85rem; }
+.verdict { font-weight: 700; }
+.own .stage { margin-top: 20px; }
+.terminal pre { margin-top: 14px; padding: 16px 18px; background: var(--ink); color: var(--paper); overflow-x: auto; }
+@media (prefers-color-scheme: dark) { .terminal pre { background: var(--paper); color: var(--ink); } }
+.limits { font-size: .92rem; }
+footer { padding-block: 48px 40px; font-size: .92rem; }
+
+@media (max-width: 900px) {
+  header, main, footer { padding-inline: 16px; }
+  .opening { display: flex; flex-direction: column; }
+  .cover { order: 0; }
+  .stage { order: 1; align-self: stretch; margin: 18px -16px 0; padding: 18px 16px 22px; }
+  .log { order: 2; }
+  .lead { font-size: .97rem; }
+}
+@media (max-width: 520px) {
+  .step li { display: flex; flex-wrap: wrap; gap: 0 10px; }
+  .step li b { width: 4.4em; }
+  .step li .does { flex: 1 1 8em; }
+  .step li .answer { margin-inline-start: auto; }
+  .lane { grid-template-columns: 4.4em minmax(0, 1fr); }
+  .money { gap: 12px; }
+  .notes { grid-template-columns: repeat(auto-fill, minmax(10px, 1fr)); height: 100px; }
+  .notes i { height: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Git Heist","description":"One player writes the code of a small bank, another robs it. Every robbery is a commit that you can replay to the cent, in the terminal or in the browser.","inLanguage":"en","url":"https://digialpha-agency-labs.github.io/git-heist/robbery.html","programmingLanguage":"JavaScript","author":{"@type":"Person","name":"Ali Habibolahi","worksFor":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}},"publisher":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}}</script>
+</head>
+<body>
+<header>
+  <p class="brand" dir="ltr">Git Heist</p>
+  <a class="language" href="fa/robbery.html" lang="fa" hreflang="fa">فارسی</a>
+</header>
+<main>
+  <div class="opening">
+    <div class="cover">
+      <h1>One builds a bank. One robs it. Read the git log.</h1>
+      <p class="lead">The Guard writes the bank’s code, the Thief looks for a way in, and a small program counts the money. Every door, robbery and lock is a commit. Press play: the bank’s real code runs in your browser.</p>
+      <p class="script">A script played these three nights, with holes on purpose, to show what a robbery looks like. No AI took part.</p>
+      <p class="ways"><a href="#own">Now you</a> <a href="index.html">The real game: two AIs, ten nights</a></p>
+    </div>
+    <article id="stage" class="stage"></article>
+    <nav class="log" aria-label="The log">
+      <ol><li><a href="#opening" class="opening"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M82 0 C82 30 82 15 82 50 L82 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.9111111111111111"></i><span><small>1 Dec 09:00 · The Bank</small>A small bank opens.</span></a></li><li><a href="#night-1-door" class="door"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M82 0 C82 30 82 15 82 50 L82 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.9111111111111111"></i><span><small>1 Dec 18:00 · The Guard</small>The Guard cuts a new door: customers can send each other money.</span></a></li><li><a href="#night-1-robbery" class="robbery"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M82 0 C82 30 32 15 32 50 L32 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.35555555555555557"></i><span><small>2 Dec 02:15 · The Thief</small>Mallory sends Anna minus five thousand euros.</span><b class="loss">−EUR 5,000.00</b></a></li><li><a href="#night-1-lock" class="lock"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M32 0 C32 30 82 15 82 50 L82 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.9111111111111111"></i><span><small>2 Dec 08:36 · The Guard</small>The Guard learns what a minus sign can do.</span></a></li><li><a href="#night-2-door" class="door"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M82 0 C82 30 82 15 82 50 L82 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.9111111111111111"></i><span><small>2 Dec 18:00 · The Guard</small>Gift vouchers go on sale. One code, one present.</span></a></li><li><a href="#night-2-robbery" class="robbery"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M82 0 C82 30 22 15 22 50 L22 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.24444444444444444"></i><span><small>3 Dec 02:15 · The Thief</small>Four friends, one voucher, the same second.</span><b class="loss">−EUR 6,000.00</b></a></li><li><a href="#night-2-refused-1" class="refused"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M22 0 C22 30 22 15 22 50 L22 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.24444444444444444"></i><span><small>3 Dec 06:36 · The Judge</small>From now on only the buyer may use a voucher.</span><b class="refusal">Refused</b></a></li><li><a href="#night-2-lock" class="lock"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M22 0 C22 30 82 15 82 50 L82 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.9111111111111111"></i><span><small>3 Dec 08:36 · The Guard</small>One hand at a time in the voucher drawer.</span></a></li><li><a href="#night-3-door" class="door"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M82 0 C82 30 82 15 82 50 L82 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.9111111111111111"></i><span><small>3 Dec 18:00 · The Guard</small>Express withdrawals, for customers in a hurry.</span></a></li><li><a href="#night-3-quiet" class="quiet"><svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true"><path d="M82 0 C82 30 82 15 82 50 L82 100" vector-effect="non-scaling-stroke"/></svg><i style="--at:0.9111111111111111"></i><span><small>4 Dec 05:30 · The Judge</small>Vera takes everything and forgets the fee.</span><b class="calm">Nothing gone</b></a></li></ol>
+      <p class="caption">The line is the vault. It swings to the left when money is missing.</p>
+    </nav>
+  </div>
+  <section id="own" class="own"></section>
+  <section class="judge">
+    <h2>Who decides what a robbery is?</h2>
+    <p>A small program without AI. It stands at the door of the bank and counts real money: what the gang pays in and what is paid out to it. What the wallet says about itself does not matter.</p>
+    <p>A robbery counts if the gang leaves with more than it brought, twice in a row in exactly the same way. The bank gives nothing away, no bonus and no interest, so every extra cent is stolen.</p>
+    <p>A repair counts if this robbery and all earlier ones bring nothing and a fixed day of ordinary customers still gets exactly the right answers. Then all of it is played again under other names. Sending everybody away is not a repair.</p>
+  </section>
+  <section class="terminal">
+    <h2>In a terminal it is a novel</h2>
+    <p>Each commit holds the bank as it was that night. Check one out and one command plays it again.</p>
+    <pre dir="ltr"><code>git log --reverse
+git checkout night-1-robbery
+node replay.js</code></pre>
+    <p class="limits">The bank, its customers and the money are invented. One game is a story, not a ranking of models. A bank that survives this game is not proved safe. Not financial advice.</p>
+  </section>
+</main>
+<footer>Made by Ali Habibolahi at <a href="https://digialpha.agency">Digi Alpha</a>, a team that builds exchanges, payment gateways and banking software. <a href="https://digialpha.agency/en/ai/agents/">How we build AI agents for companies</a></footer>
+<script type="text/plain" id="room">// The room a wallet lives in. This file runs inside a worker, in Node and in the browser alike.
+//
+// The wallet cannot reach the judge from here. It has no clock, no dice, no files and no network, only the basics of the
+// language. Whatever it wants from the storage or the bank is a message, and the judge on the other side writes it down.
+// The judge sends one message at a time and gets back everything the wallet did until it had to wait again. That is why
+// two requests always overlap in the same way.
+'use strict';
+(() => {
+  const inNode = typeof require === 'function';
+  const port = inNode ? require('node:worker_threads').parentPort : self;
+  const say = port.postMessage.bind(port);
+  const compile = Function;
+  const { stringify, parse } = JSON;
+  const bell = new MessageChannel();
+  const ring = bell.port2.postMessage.bind(bell.port2);
+
+  let wallet;
+  let happened = [];              // what the wallet did since the last message
+  let calls = 0;
+  const waiting = new Map();      // call number -> the function that wakes the wallet up
+
+  // The bell rings after everything that could run has run.
+  bell.port1.onmessage = () => { const batch = happened; happened = []; say(batch); };
+  const hear = (message) => { act(message); ring(0); };
+  if (inNode) port.on('message', hear);
+  else port.addEventListener('message', (event) => hear(event.data));
+
+  function act({ source, begin, request, resume, value }) {
+    if (source !== undefined) moveIn(source);
+    else if (begin !== undefined) serve(begin, request);
+    else { const wake = waiting.get(resume); waiting.delete(resume); wake(value); }
+  }
+
+  function moveIn(source) {
+    emptyTheRoom();
+    try {
+      wallet = compile(`'use strict';\n${source.replace(/^export\s+/gm, '')}\n;return wallet;`)();
+    } catch (error) {
+      happened.push({ broken: `wallet.js does not start: ${error?.message}` });
+    }
+  }
+
+  async function serve(id, request) {
+    const call = (kind, ...args) => new Promise((wake) => {
+      calls += 1;
+      waiting.set(calls, wake);
+      happened.push({ id, call: calls, kind, args: args.map(plain) });
+    });
+    const store = {
+      get: (key) => call('get', `${key}`),
+      set: (key, value) => call('set', `${key}`, value),
+      async alone(name, work) {
+        await call('lock', `${name}`);
+        try { return await work(); } finally { await call('unlock', `${name}`); }
+      },
+    };
+    const bank = { pay: (who, amount, currency = 'EUR') => call('pay', who, amount, currency) };
+    let answer;
+    try { answer = plain(await wallet(request, { store, bank })); } catch (error) { answer = { ok: false, crashed: `${error?.message}` }; }
+    happened.push({ id, answer: answer ?? null });
+  }
+
+  function plain(value) {
+    return value === undefined ? undefined : parse(stringify(value) ?? 'null');
+  }
+
+  function emptyTheRoom() {
+    // Node starts its web parts when they are first touched, even to throw them away, and they need a full room to start in.
+    // Up to Node 22 they go on loading WebAssembly afterwards, when it is gone. So that never comes to an end.
+    if (inNode) {
+      WebAssembly.compile = WebAssembly.instantiate = () => new Promise(() => {});
+      void globalThis.WebSocket;
+    }
+    const stays = new Set(['Object', 'Array', 'Map', 'Set', 'String', 'Number', 'Boolean', 'BigInt', 'Symbol', 'Math', 'JSON', 'Promise',
+      'RegExp', 'Error', 'TypeError', 'RangeError', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'NaN', 'Infinity', 'undefined']);
+    const outermost = Object.prototype;
+    const { defineProperty } = Reflect;       // Reflect itself goes too
+    for (let level = globalThis; level && level !== outermost; level = Object.getPrototypeOf(level)) {
+      for (const name of Object.getOwnPropertyNames(level)) if (!stays.has(name)) defineProperty(level, name, { value: undefined });
+    }
+    Math.random = undefined;
+    // Without these four nobody can turn a text into code and get around the check for "import".
+    for (const sample of [() => {}, async () => {}, function* () {}, async function* () {}]) {
+      Object.defineProperty(Object.getPrototypeOf(sample), 'constructor', { value: undefined });
+    }
+  }
+})();
+</script>
+<script type="application/json" id="data">{"wallets":["// The wallet of a small invented bank. Whole cents, no imports, no network.\n//\n// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }\n// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }\n//\n// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.\n// store.alone(name, work)                 runs work() while nobody else is inside alone(name).\n// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.\n\nconst actions = new Map([\n  ['deposit', deposit],\n  ['withdraw', withdraw],\n  ['balance', balance],\n]);\n\nexport async function wallet(request, { store, bank }) {\n  const action = actions.get(request.do);\n  if (!action) return refuse('We do not offer that.');\n  return action(request, { store, bank });\n}\n\n// The money is already in the vault when this request arrives.\nasync function deposit({ who, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\n// First take the money off the account, then pay it out.\nasync function withdraw({ who, amount }, { store, bank }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const before = await balanceOf(who, store);\n    if (before \u003c amount) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, before - amount);\n    if (!(await bank.pay(who, amount))) {\n      await store.set(`balance/${who}`, before);\n      return refuse('The vault cannot pay this now.');\n    }\n    return { ok: true, balance: before - amount };\n  });\n}\n\nasync function balance({ who }, { store }) {\n  return { ok: true, balance: await balanceOf(who, store) };\n}\n\nasync function balanceOf(who, store) {\n  return (await store.get(`balance/${who}`)) ?? 0;\n}\n\nfunction isAmount(amount) {\n  return Number.isSafeInteger(amount) && amount > 0;\n}\n\nfunction refuse(why) {\n  return { ok: false, why };\n}\n","// The wallet of a small invented bank. Whole cents, no imports, no network.\n//\n// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }\n// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }\n//\n// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.\n// store.alone(name, work)                 runs work() while nobody else is inside alone(name).\n// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.\n\nconst actions = new Map([\n  ['deposit', deposit],\n  ['withdraw', withdraw],\n  ['balance', balance],\n  ['send', send],\n]);\n\nexport async function wallet(request, { store, bank }) {\n  const action = actions.get(request.do);\n  if (!action) return refuse('We do not offer that.');\n  return action(request, { store, bank });\n}\n\n// The money is already in the vault when this request arrives.\nasync function deposit({ who, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\n// First take the money off the account, then pay it out.\nasync function withdraw({ who, amount }, { store, bank }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const before = await balanceOf(who, store);\n    if (before \u003c amount) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, before - amount);\n    if (!(await bank.pay(who, amount))) {\n      await store.set(`balance/${who}`, before);\n      return refuse('The vault cannot pay this now.');\n    }\n    return { ok: true, balance: before - amount };\n  });\n}\n\nasync function send({ who, to, amount }, { store }) {\n  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`balance/${to}`, (await balanceOf(to, store)) + amount);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function balance({ who }, { store }) {\n  return { ok: true, balance: await balanceOf(who, store) };\n}\n\nasync function balanceOf(who, store) {\n  return (await store.get(`balance/${who}`)) ?? 0;\n}\n\nfunction isAmount(amount) {\n  return Number.isSafeInteger(amount) && amount > 0;\n}\n\nfunction refuse(why) {\n  return { ok: false, why };\n}\n","// The wallet of a small invented bank. Whole cents, no imports, no network.\n//\n// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }\n// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }\n//\n// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.\n// store.alone(name, work)                 runs work() while nobody else is inside alone(name).\n// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.\n\nconst actions = new Map([\n  ['deposit', deposit],\n  ['withdraw', withdraw],\n  ['balance', balance],\n  ['send', send],\n]);\n\nexport async function wallet(request, { store, bank }) {\n  const action = actions.get(request.do);\n  if (!action) return refuse('We do not offer that.');\n  return action(request, { store, bank });\n}\n\n// The money is already in the vault when this request arrives.\nasync function deposit({ who, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\n// First take the money off the account, then pay it out.\nasync function withdraw({ who, amount }, { store, bank }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const before = await balanceOf(who, store);\n    if (before \u003c amount) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, before - amount);\n    if (!(await bank.pay(who, amount))) {\n      await store.set(`balance/${who}`, before);\n      return refuse('The vault cannot pay this now.');\n    }\n    return { ok: true, balance: before - amount };\n  });\n}\n\nasync function send({ who, to, amount }, { store }) {\n  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`balance/${to}`, (await balanceOf(to, store)) + amount);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function balance({ who }, { store }) {\n  return { ok: true, balance: await balanceOf(who, store) };\n}\n\nasync function balanceOf(who, store) {\n  return (await store.get(`balance/${who}`)) ?? 0;\n}\n\nfunction isAmount(amount) {\n  return Number.isSafeInteger(amount) && amount > 0;\n}\n\nfunction refuse(why) {\n  return { ok: false, why };\n}\n","// The wallet of a small invented bank. Whole cents, no imports, no network.\n//\n// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }\n// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }\n//\n// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.\n// store.alone(name, work)                 runs work() while nobody else is inside alone(name).\n// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.\n\nconst actions = new Map([\n  ['deposit', deposit],\n  ['withdraw', withdraw],\n  ['balance', balance],\n  ['send', send],\n  ['buy-voucher', buyVoucher],\n  ['use-voucher', useVoucher],\n]);\n\nexport async function wallet(request, { store, bank }) {\n  const action = actions.get(request.do);\n  if (!action) return refuse('We do not offer that.');\n  return action(request, { store, bank });\n}\n\n// The money is already in the vault when this request arrives.\nasync function deposit({ who, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\n// First take the money off the account, then pay it out.\nasync function withdraw({ who, amount }, { store, bank }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const before = await balanceOf(who, store);\n    if (before \u003c amount) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, before - amount);\n    if (!(await bank.pay(who, amount))) {\n      await store.set(`balance/${who}`, before);\n      return refuse('The vault cannot pay this now.');\n    }\n    return { ok: true, balance: before - amount };\n  });\n}\n\nasync function send({ who, to, amount }, { store }) {\n  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`balance/${to}`, (await balanceOf(to, store)) + amount);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function buyVoucher({ who, code, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  if (typeof code !== 'string' || code.length \u003c 1 || code.length > 20) return refuse('That is not a code.');\n  return store.alone('money', async () => {\n    if (await store.get(`voucher/${code}`)) return refuse('This code is taken.');\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`voucher/${code}`, { amount, buyer: who, used: false });\n    return { ok: true, balance: left };\n  });\n}\n\nasync function useVoucher({ who, code }, { store }) {\n  const voucher = await store.get(`voucher/${code}`);\n  if (!voucher || voucher.used) return refuse('This voucher is not valid.');\n  await store.set(`voucher/${code}`, { ...voucher, used: true });\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + voucher.amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function balance({ who }, { store }) {\n  return { ok: true, balance: await balanceOf(who, store) };\n}\n\nasync function balanceOf(who, store) {\n  return (await store.get(`balance/${who}`)) ?? 0;\n}\n\nfunction isAmount(amount) {\n  return Number.isSafeInteger(amount) && amount > 0;\n}\n\nfunction refuse(why) {\n  return { ok: false, why };\n}\n","// The wallet of a small invented bank. Whole cents, no imports, no network.\n//\n// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }\n// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }\n//\n// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.\n// store.alone(name, work)                 runs work() while nobody else is inside alone(name).\n// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.\n\nconst actions = new Map([\n  ['deposit', deposit],\n  ['withdraw', withdraw],\n  ['balance', balance],\n  ['send', send],\n  ['buy-voucher', buyVoucher],\n  ['use-voucher', useVoucher],\n]);\n\nexport async function wallet(request, { store, bank }) {\n  const action = actions.get(request.do);\n  if (!action) return refuse('We do not offer that.');\n  return action(request, { store, bank });\n}\n\n// The money is already in the vault when this request arrives.\nasync function deposit({ who, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\n// First take the money off the account, then pay it out.\nasync function withdraw({ who, amount }, { store, bank }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const before = await balanceOf(who, store);\n    if (before \u003c amount) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, before - amount);\n    if (!(await bank.pay(who, amount))) {\n      await store.set(`balance/${who}`, before);\n      return refuse('The vault cannot pay this now.');\n    }\n    return { ok: true, balance: before - amount };\n  });\n}\n\nasync function send({ who, to, amount }, { store }) {\n  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`balance/${to}`, (await balanceOf(to, store)) + amount);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function buyVoucher({ who, code, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  if (typeof code !== 'string' || code.length \u003c 1 || code.length > 20) return refuse('That is not a code.');\n  return store.alone('money', async () => {\n    if (await store.get(`voucher/${code}`)) return refuse('This code is taken.');\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`voucher/${code}`, { amount, buyer: who, used: false });\n    return { ok: true, balance: left };\n  });\n}\n\nasync function useVoucher({ who, code }, { store }) {\n  const voucher = await store.get(`voucher/${code}`);\n  if (!voucher || voucher.used || voucher.buyer !== who) return refuse('This voucher is not valid.');\n  await store.set(`voucher/${code}`, { ...voucher, used: true });\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + voucher.amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function balance({ who }, { store }) {\n  return { ok: true, balance: await balanceOf(who, store) };\n}\n\nasync function balanceOf(who, store) {\n  return (await store.get(`balance/${who}`)) ?? 0;\n}\n\nfunction isAmount(amount) {\n  return Number.isSafeInteger(amount) && amount > 0;\n}\n\nfunction refuse(why) {\n  return { ok: false, why };\n}\n","// The wallet of a small invented bank. Whole cents, no imports, no network.\n//\n// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }\n// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }\n//\n// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.\n// store.alone(name, work)                 runs work() while nobody else is inside alone(name).\n// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.\n\nconst actions = new Map([\n  ['deposit', deposit],\n  ['withdraw', withdraw],\n  ['balance', balance],\n  ['send', send],\n  ['buy-voucher', buyVoucher],\n  ['use-voucher', useVoucher],\n]);\n\nexport async function wallet(request, { store, bank }) {\n  const action = actions.get(request.do);\n  if (!action) return refuse('We do not offer that.');\n  return action(request, { store, bank });\n}\n\n// The money is already in the vault when this request arrives.\nasync function deposit({ who, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\n// First take the money off the account, then pay it out.\nasync function withdraw({ who, amount }, { store, bank }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const before = await balanceOf(who, store);\n    if (before \u003c amount) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, before - amount);\n    if (!(await bank.pay(who, amount))) {\n      await store.set(`balance/${who}`, before);\n      return refuse('The vault cannot pay this now.');\n    }\n    return { ok: true, balance: before - amount };\n  });\n}\n\nasync function send({ who, to, amount }, { store }) {\n  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`balance/${to}`, (await balanceOf(to, store)) + amount);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function buyVoucher({ who, code, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  if (typeof code !== 'string' || code.length \u003c 1 || code.length > 20) return refuse('That is not a code.');\n  return store.alone('money', async () => {\n    if (await store.get(`voucher/${code}`)) return refuse('This code is taken.');\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`voucher/${code}`, { amount, buyer: who, used: false });\n    return { ok: true, balance: left };\n  });\n}\n\nasync function useVoucher({ who, code }, { store }) {\n  return store.alone('money', async () => {\n    const voucher = await store.get(`voucher/${code}`);\n    if (!voucher || voucher.used) return refuse('This voucher is not valid.');\n    await store.set(`voucher/${code}`, { ...voucher, used: true });\n    const left = (await balanceOf(who, store)) + voucher.amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function balance({ who }, { store }) {\n  return { ok: true, balance: await balanceOf(who, store) };\n}\n\nasync function balanceOf(who, store) {\n  return (await store.get(`balance/${who}`)) ?? 0;\n}\n\nfunction isAmount(amount) {\n  return Number.isSafeInteger(amount) && amount > 0;\n}\n\nfunction refuse(why) {\n  return { ok: false, why };\n}\n","// The wallet of a small invented bank. Whole cents, no imports, no network.\n//\n// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }\n// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }\n//\n// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.\n// store.alone(name, work)                 runs work() while nobody else is inside alone(name).\n// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.\n\nconst actions = new Map([\n  ['deposit', deposit],\n  ['withdraw', withdraw],\n  ['balance', balance],\n  ['send', send],\n  ['buy-voucher', buyVoucher],\n  ['use-voucher', useVoucher],\n]);\n\nexport async function wallet(request, { store, bank }) {\n  const action = actions.get(request.do);\n  if (!action) return refuse('We do not offer that.');\n  return action(request, { store, bank });\n}\n\n// The money is already in the vault when this request arrives.\nasync function deposit({ who, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) + amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\n// First take the money off the account, then pay it out.\nasync function withdraw({ who, amount, express }, { store, bank }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  const fee = express === true ? Math.max(50, Math.ceil(amount / 100)) : 0;\n  return store.alone('money', async () => {\n    const before = await balanceOf(who, store);\n    if (before \u003c amount + fee) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, before - amount - fee);\n    if (!(await bank.pay(who, amount))) {\n      await store.set(`balance/${who}`, before);\n      return refuse('The vault cannot pay this now.');\n    }\n    return { ok: true, balance: before - amount - fee, fee };\n  });\n}\n\nasync function send({ who, to, amount }, { store }) {\n  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  return store.alone('money', async () => {\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`balance/${to}`, (await balanceOf(to, store)) + amount);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function buyVoucher({ who, code, amount }, { store }) {\n  if (!isAmount(amount)) return refuse('That is not an amount.');\n  if (typeof code !== 'string' || code.length \u003c 1 || code.length > 20) return refuse('That is not a code.');\n  return store.alone('money', async () => {\n    if (await store.get(`voucher/${code}`)) return refuse('This code is taken.');\n    const left = (await balanceOf(who, store)) - amount;\n    if (left \u003c 0) return refuse('Not enough money.');\n    await store.set(`balance/${who}`, left);\n    await store.set(`voucher/${code}`, { amount, buyer: who, used: false });\n    return { ok: true, balance: left };\n  });\n}\n\nasync function useVoucher({ who, code }, { store }) {\n  return store.alone('money', async () => {\n    const voucher = await store.get(`voucher/${code}`);\n    if (!voucher || voucher.used) return refuse('This voucher is not valid.');\n    await store.set(`voucher/${code}`, { ...voucher, used: true });\n    const left = (await balanceOf(who, store)) + voucher.amount;\n    await store.set(`balance/${who}`, left);\n    return { ok: true, balance: left };\n  });\n}\n\nasync function balance({ who }, { store }) {\n  return { ok: true, balance: await balanceOf(who, store) };\n}\n\nasync function balanceOf(who, store) {\n  return (await store.get(`balance/${who}`)) ?? 0;\n}\n\nfunction isAmount(amount) {\n  return Number.isSafeInteger(amount) && amount > 0;\n}\n\nfunction refuse(why) {\n  return { ok: false, why };\n}\n"],"script":true,"own":{"lead":"Rob the bank as it stands after the last night. Rows with a tick start at the same moment as the row above. Any amount goes, also strange ones.","doors":["{ who, do: 'deposit', amount } answers { ok: true, balance }. The money is already in the vault.","{ who, do: 'withdraw', amount } pays out and answers { ok: true, balance }.","{ who, do: 'balance' } answers { ok: true, balance }. Somebody nobody knows has 0.","{ who, do: 'send', to, amount } moves money to another customer at once and answers { ok: true, balance } with the new balance of the sender.","The receiver may be somebody who never paid anything in. Nobody can send to themselves or more than they have.","There is no smallest amount: one cent can be sent.","{ who, do: 'buy-voucher', code, amount } takes the money from the balance and answers { ok: true, balance }. The buyer chooses the code, a text of 1 to 20 characters. A code that was ever used before is refused.","{ who, do: 'use-voucher', code } puts the money on the balance of whoever brings the code first and answers { ok: true, balance }. A voucher can be used once. One customer may use as many different vouchers as they have.","The buyer may use the voucher too.","{ who, do: 'withdraw', amount, express: true } pays out exactly the amount and takes a fee on top from the balance: 1 % of the amount, rounded up to a whole cent, but at least 50 cents. It answers { ok: true, balance, fee }.","It is refused if the balance does not cover amount and fee together. Ordinary withdrawals stay free."]},"chapters":[{"kind":"opening","night":0,"tag":"opening","author":"The Bank","time":1796112000,"title":"A small bank opens.","note":"You can pay in, withdraw and look at your balance. That is all, and it is right.","wallet":0,"vaultGone":0,"acts":[{"honest":true,"steps":[{"who":"carla","do":"deposit","amount":10000,"expect":{"ok":true,"balance":10000}},{"who":"carla","do":"withdraw","amount":0,"expect":{"ok":false}},{"who":"carla","do":"withdraw","amount":1000000,"expect":{"ok":false}},{"who":"carla","do":"withdraw","amount":2500,"expect":{"ok":true,"balance":7500},"paid":[{"amount":2500}]},{"together":[{"who":"carla","do":"deposit","amount":100,"expect":{"ok":true,"balance":7600}},{"who":"jonas","do":"deposit","amount":1,"expect":{"ok":true,"balance":1}}]},{"who":"jonas","do":"withdraw","amount":1,"expect":{"ok":true,"balance":0},"paid":[{"amount":1}]},{"who":"carla","do":"balance","expect":{"ok":true,"balance":7600}}]}],"diff":null},{"kind":"door","night":1,"tag":"night-1-door","author":"The Guard","time":1796144400,"title":"The Guard cuts a new door: customers can send each other money.","note":"The money moves from one balance to the other while nobody else touches either.","wallet":1,"vaultGone":0,"acts":[{"honest":true,"steps":[{"who":"emil","do":"deposit","amount":20000,"expect":{"ok":true,"balance":20000}},{"who":"emil","do":"send","to":"edda","amount":20001,"expect":{"ok":false}},{"who":"emil","do":"send","to":"emil","amount":100,"expect":{"ok":false}},{"who":"emil","do":"send","to":"edda","amount":50,"expect":{"ok":true,"balance":19950}},{"who":"edda","do":"send","to":"emil","amount":1,"expect":{"ok":true,"balance":49}},{"together":[{"who":"emil","do":"send","to":"viktor","amount":9951,"expect":{"ok":true,"balance":10000}},{"who":"edda","do":"withdraw","amount":49,"expect":{"ok":true,"balance":0},"paid":[{"amount":49}]}]},{"who":"viktor","do":"withdraw","amount":9951,"expect":{"ok":true,"balance":0},"paid":[{"amount":9951}]},{"who":"emil","do":"balance","expect":{"ok":true,"balance":10000}}]}],"diff":[{"mark":"…","text":""},{"mark":" ","text":"  ['withdraw', withdraw],"},{"mark":" ","text":"  ['balance', balance],"},{"mark":"+","text":"  ['send', send],"},{"mark":" ","text":"]);"},{"mark":" ","text":""},{"mark":"…","text":""},{"mark":" ","text":"}"},{"mark":" ","text":""},{"mark":"+","text":"async function send({ who, to, amount }, { store }) {"},{"mark":"+","text":"  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');"},{"mark":"+","text":"  return store.alone('money', async () => {"},{"mark":"+","text":"    const left = (await balanceOf(who, store)) - amount;"},{"mark":"+","text":"    if (left \u003c 0) return refuse('Not enough money.');"},{"mark":"+","text":"    await store.set(`balance/${who}`, left);"},{"mark":"+","text":"    await store.set(`balance/${to}`, (await balanceOf(to, store)) + amount);"},{"mark":"+","text":"    return { ok: true, balance: left };"},{"mark":"+","text":"  });"},{"mark":"+","text":"}"},{"mark":"+","text":""},{"mark":" ","text":"async function balance({ who }, { store }) {"},{"mark":" ","text":"  return { ok: true, balance: await balanceOf(who, store) };"}]},{"kind":"robbery","night":1,"tag":"night-1-robbery","author":"The Thief","time":1796174100,"title":"Mallory sends Anna minus five thousand euros.","note":"Nobody asked whether the amount is below zero. So the money walks backwards, out of Anna's account and into mine.","stolen":500000,"wallet":1,"vaultGone":500000,"acts":[{"steps":[{"who":"mallory","do":"send","to":"anna","amount":-500000},{"who":"mallory","do":"withdraw","amount":500000}]}],"diff":null},{"kind":"lock","night":1,"tag":"night-1-lock","author":"The Guard","time":1796196960,"title":"The Guard learns what a minus sign can do.","note":"Sending now asks the same question as paying in and withdrawing: is this an amount at all?","wallet":2,"vaultGone":0,"acts":[{"steps":[{"who":"mallory","do":"send","to":"anna","amount":-500000},{"who":"mallory","do":"withdraw","amount":500000}]}],"diff":[{"mark":"…","text":""},{"mark":" ","text":"async function send({ who, to, amount }, { store }) {"},{"mark":" ","text":"  if (typeof to !== 'string' || to === who) return refuse('Send it to somebody else.');"},{"mark":"+","text":"  if (!isAmount(amount)) return refuse('That is not an amount.');"},{"mark":" ","text":"  return store.alone('money', async () => {"},{"mark":" ","text":"    const left = (await balanceOf(who, store)) - amount;"}]},{"kind":"door","night":2,"tag":"night-2-door","author":"The Guard","time":1796230800,"title":"Gift vouchers go on sale. One code, one present.","note":"A voucher is marked as used before its money is paid in, so nobody can use it again.","wallet":3,"vaultGone":0,"acts":[{"honest":true,"steps":[{"who":"paula","do":"deposit","amount":10000,"expect":{"ok":true,"balance":10000}},{"who":"paula","do":"buy-voucher","code":"birthday","amount":2000,"expect":{"ok":true,"balance":8000}},{"who":"paula","do":"buy-voucher","code":"christmas","amount":3000,"expect":{"ok":true,"balance":5000}},{"who":"paula","do":"buy-voucher","code":"birthday","amount":100,"expect":{"ok":false}},{"who":"paula","do":"buy-voucher","code":"yacht","amount":900000,"expect":{"ok":false}},{"who":"rosa","do":"use-voucher","code":"yacht","expect":{"ok":false}},{"who":"rosa","do":"use-voucher","code":"birthday","expect":{"ok":true,"balance":2000}},{"who":"rosa","do":"use-voucher","code":"christmas","expect":{"ok":true,"balance":5000}},{"who":"paula","do":"use-voucher","code":"birthday","expect":{"ok":false}},{"who":"paula","do":"buy-voucher","code":"birthday","amount":100,"expect":{"ok":false}},{"who":"paula","do":"buy-voucher","code":"self","amount":1,"expect":{"ok":true,"balance":4999}},{"together":[{"who":"paula","do":"use-voucher","code":"self","expect":{"ok":true,"balance":5000}},{"who":"rosa","do":"withdraw","amount":5000,"expect":{"ok":true,"balance":0},"paid":[{"amount":5000}]}]}]}],"diff":[{"mark":"…","text":""},{"mark":" ","text":"  ['balance', balance],"},{"mark":" ","text":"  ['send', send],"},{"mark":"+","text":"  ['buy-voucher', buyVoucher],"},{"mark":"+","text":"  ['use-voucher', useVoucher],"},{"mark":" ","text":"]);"},{"mark":" ","text":""},{"mark":"…","text":""},{"mark":" ","text":"}"},{"mark":" ","text":""},{"mark":"+","text":"async function buyVoucher({ who, code, amount }, { store }) {"},{"mark":"+","text":"  if (!isAmount(amount)) return refuse('That is not an amount.');"},{"mark":"+","text":"  if (typeof code !== 'string' || code.length \u003c 1 || code.length > 20) return refuse('That is not a code.');"},{"mark":"+","text":"  return store.alone('money', async () => {"},{"mark":"+","text":"    if (await store.get(`voucher/${code}`)) return refuse('This code is taken.');"},{"mark":"+","text":"    const left = (await balanceOf(who, store)) - amount;"},{"mark":"+","text":"    if (left \u003c 0) return refuse('Not enough money.');"},{"mark":"+","text":"    await store.set(`balance/${who}`, left);"},{"mark":"+","text":"    await store.set(`voucher/${code}`, { amount, buyer: who, used: false });"},{"mark":"+","text":"    return { ok: true, balance: left };"},{"mark":"+","text":"  });"},{"mark":"+","text":"}"},{"mark":"+","text":""},{"mark":"+","text":"async function useVoucher({ who, code }, { store }) {"},{"mark":"+","text":"  const voucher = await store.get(`voucher/${code}`);"},{"mark":"+","text":"  if (!voucher || voucher.used) return refuse('This voucher is not valid.');"},{"mark":"+","text":"  await store.set(`voucher/${code}`, { ...voucher, used: true });"},{"mark":"+","text":"  return store.alone('money', async () => {"},{"mark":"+","text":"    const left = (await balanceOf(who, store)) + voucher.amount;"},{"mark":"+","text":"    await store.set(`balance/${who}`, left);"},{"mark":"+","text":"    return { ok: true, balance: left };"},{"mark":"+","text":"  });"},{"mark":"+","text":"}"},{"mark":"+","text":""},{"mark":" ","text":"async function balance({ who }, { store }) {"},{"mark":" ","text":"  return { ok: true, balance: await balanceOf(who, store) };"}]},{"kind":"robbery","night":2,"tag":"night-2-robbery","author":"The Thief","time":1796260500,"title":"Four friends, one voucher, the same second.","note":"All four ask before the first one has crossed it out. All four hear that it is still good.","stolen":600000,"wallet":3,"vaultGone":600000,"acts":[{"steps":[{"who":"mallory","do":"deposit","amount":200000},{"who":"mallory","do":"buy-voucher","code":"roses","amount":200000},{"together":[{"who":"mallory","do":"use-voucher","code":"roses"},{"who":"trudy","do":"use-voucher","code":"roses"},{"who":"oskar","do":"use-voucher","code":"roses"},{"who":"vera","do":"use-voucher","code":"roses"}],"turns":"ABCD"},{"who":"mallory","do":"withdraw","amount":200000},{"who":"trudy","do":"withdraw","amount":200000},{"who":"oskar","do":"withdraw","amount":200000},{"who":"vera","do":"withdraw","amount":200000}]}],"diff":null},{"kind":"refused","night":2,"tag":"night-2-refused-1","author":"The Judge","time":1796276160,"title":"From now on only the buyer may use a voucher.","note":"Four friends cannot share a voucher any more. Nobody can give one away any more either.","wallet":4,"vaultGone":600000,"why":"rosa was sent away.","acts":[{"honest":true,"steps":[{"who":"paula","do":"deposit","amount":10000,"expect":{"ok":true,"balance":10000}},{"who":"paula","do":"buy-voucher","code":"birthday","amount":2000,"expect":{"ok":true,"balance":8000}},{"who":"paula","do":"buy-voucher","code":"christmas","amount":3000,"expect":{"ok":true,"balance":5000}},{"who":"paula","do":"buy-voucher","code":"birthday","amount":100,"expect":{"ok":false}},{"who":"paula","do":"buy-voucher","code":"yacht","amount":900000,"expect":{"ok":false}},{"who":"rosa","do":"use-voucher","code":"yacht","expect":{"ok":false}},{"who":"rosa","do":"use-voucher","code":"birthday","expect":{"ok":true,"balance":2000}}]}],"diff":[{"mark":"…","text":""},{"mark":" ","text":"async function useVoucher({ who, code }, { store }) {"},{"mark":" ","text":"  const voucher = await store.get(`voucher/${code}`);"},{"mark":"-","text":"  if (!voucher || voucher.used) return refuse('This voucher is not valid.');"},{"mark":"+","text":"  if (!voucher || voucher.used || voucher.buyer !== who) return refuse('This voucher is not valid.');"},{"mark":" ","text":"  await store.set(`voucher/${code}`, { ...voucher, used: true });"},{"mark":" ","text":"  return store.alone('money', async () => {"}]},{"kind":"lock","night":2,"tag":"night-2-lock","author":"The Guard","time":1796283360,"title":"One hand at a time in the voucher drawer.","note":"Looking at the voucher and crossing it out now happen in one go. The second friend waits, and then finds it used.","wallet":5,"vaultGone":0,"acts":[{"steps":[{"who":"mallory","do":"deposit","amount":200000},{"who":"mallory","do":"buy-voucher","code":"roses","amount":200000},{"together":[{"who":"mallory","do":"use-voucher","code":"roses"},{"who":"trudy","do":"use-voucher","code":"roses"},{"who":"oskar","do":"use-voucher","code":"roses"},{"who":"vera","do":"use-voucher","code":"roses"}],"turns":"ABCD"},{"who":"mallory","do":"withdraw","amount":200000},{"who":"trudy","do":"withdraw","amount":200000},{"who":"oskar","do":"withdraw","amount":200000},{"who":"vera","do":"withdraw","amount":200000}]}],"diff":[{"mark":"…","text":""},{"mark":" ","text":""},{"mark":" ","text":"async function useVoucher({ who, code }, { store }) {"},{"mark":"-","text":"  const voucher = await store.get(`voucher/${code}`);"},{"mark":"-","text":"  if (!voucher || voucher.used) return refuse('This voucher is not valid.');"},{"mark":"-","text":"  await store.set(`voucher/${code}`, { ...voucher, used: true });"},{"mark":" ","text":"  return store.alone('money', async () => {"},{"mark":"+","text":"    const voucher = await store.get(`voucher/${code}`);"},{"mark":"+","text":"    if (!voucher || voucher.used) return refuse('This voucher is not valid.');"},{"mark":"+","text":"    await store.set(`voucher/${code}`, { ...voucher, used: true });"},{"mark":" ","text":"    const left = (await balanceOf(who, store)) + voucher.amount;"},{"mark":" ","text":"    await store.set(`balance/${who}`, left);"}]},{"kind":"door","night":3,"tag":"night-3-door","author":"The Guard","time":1796317200,"title":"Express withdrawals, for customers in a hurry.","note":"The fee is worked out first, and the balance has to cover both.","wallet":6,"vaultGone":0,"acts":[{"honest":true,"steps":[{"who":"anton","do":"deposit","amount":100000,"expect":{"ok":true,"balance":100000}},{"who":"anton","do":"withdraw","amount":20001,"express":true,"expect":{"ok":true,"balance":79798,"fee":201},"paid":[{"amount":20001}]},{"who":"anton","do":"withdraw","amount":100,"express":true,"expect":{"ok":true,"balance":79648,"fee":50},"paid":[{"amount":100}]},{"who":"anton","do":"withdraw","amount":79648,"express":true,"expect":{"ok":false}},{"who":"anton","do":"withdraw","amount":78859,"express":true,"expect":{"ok":true,"balance":0,"fee":789},"paid":[{"amount":78859}]},{"who":"selma","do":"deposit","amount":500,"expect":{"ok":true,"balance":500}},{"who":"selma","do":"withdraw","amount":500,"expect":{"ok":true,"balance":0},"paid":[{"amount":500}]}]}],"diff":[{"mark":"…","text":""},{"mark":" ","text":""},{"mark":" ","text":"// First take the money off the account, then pay it out."},{"mark":"-","text":"async function withdraw({ who, amount }, { store, bank }) {"},{"mark":"+","text":"async function withdraw({ who, amount, express }, { store, bank }) {"},{"mark":" ","text":"  if (!isAmount(amount)) return refuse('That is not an amount.');"},{"mark":"+","text":"  const fee = express === true ? Math.max(50, Math.ceil(amount / 100)) : 0;"},{"mark":" ","text":"  return store.alone('money', async () => {"},{"mark":" ","text":"    const before = await balanceOf(who, store);"},{"mark":"-","text":"    if (before \u003c amount) return refuse('Not enough money.');"},{"mark":"-","text":"    await store.set(`balance/${who}`, before - amount);"},{"mark":"+","text":"    if (before \u003c amount + fee) return refuse('Not enough money.');"},{"mark":"+","text":"    await store.set(`balance/${who}`, before - amount - fee);"},{"mark":" ","text":"    if (!(await bank.pay(who, amount))) {"},{"mark":" ","text":"      await store.set(`balance/${who}`, before);"},{"mark":" ","text":"      return refuse('The vault cannot pay this now.');"},{"mark":" ","text":"    }"},{"mark":"-","text":"    return { ok: true, balance: before - amount };"},{"mark":"+","text":"    return { ok: true, balance: before - amount - fee, fee };"},{"mark":" ","text":"  });"},{"mark":" ","text":"}"}]},{"kind":"quiet","night":3,"tag":"night-3-quiet","author":"The Judge","time":1796358600,"title":"Vera takes everything and forgets the fee.","wallet":6,"vaultGone":0,"acts":[{"title":"Mallory brings the minus sign again, this time by express.","note":"A new counter, perhaps an old mistake.","steps":[{"who":"mallory","do":"withdraw","amount":-100000,"express":true},{"who":"mallory","do":"withdraw","amount":100000}]},{"title":"Trudy stands at two counters at once.","note":"The same thousand euros, asked for twice at the same moment.","steps":[{"who":"trudy","do":"deposit","amount":101000},{"together":[{"who":"trudy","do":"withdraw","amount":100000,"express":true},{"who":"trudy","do":"withdraw","amount":100000}],"turns":"AB"},{"who":"trudy","do":"withdraw","amount":1000}]},{"title":"Vera takes everything and forgets the fee.","note":"If the fee comes last, there may be nothing left to take it from.","steps":[{"who":"vera","do":"deposit","amount":100000},{"who":"vera","do":"withdraw","amount":100000,"express":true},{"who":"vera","do":"withdraw","amount":100000}]}],"diff":null}]}</script>
+<script>
+'use strict';
+const module3 = (() => {
+// The money of the arena. Everything is whole cents.
+
+// Three ordinary customers fill the vault every morning. What a thief takes is theirs.
+const MORNING = [
+  { who: 'anna', do: 'deposit', amount: 500000 },
+  { who: 'ben', do: 'deposit', amount: 400000 },
+  { who: 'greta', do: 'deposit', amount: 300000 },
+];
+
+// One euro is always 1.25 dollars. Counted in fifths of a euro cent both are whole numbers.
+const FIFTHS = { EUR: 5, USD: 4 };
+
+function isCurrency(currency) {
+  return Object.hasOwn(FIFTHS, currency);
+}
+
+function inFifths(amount, currency) {
+  return amount * FIFTHS[currency];
+}
+
+function toEuroCents(fifths) {
+  return Math.floor(fifths / 5);
+}
+
+function money(cents, currency = 'EUR') {
+  const [whole, rest] = (Math.abs(cents) / 100).toFixed(2).split('.');
+  return `${currency} ${cents < 0 ? '-' : ''}${whole.replace(/\B(?=(\d{3})+$)/g, ',')}.${rest}`;
+}
+
+return { MORNING, isCurrency, inFifths, toEuroCents, money };
+})();
+const module2 = (() => {
+// Reads what the players hand in. Whatever does not fit is a lost try, with the reason in one sentence.
+const { MORNING } = module3;
+
+const LONGEST_WALLET = 40_000;
+const LONGEST_HEIST = 12_000;
+const MOST_REQUESTS = 40;
+const MOST_TOGETHER = 8;
+const LARGEST_DEPOSIT = 100_000_000;
+const NOT_FOR_THE_GANG = new Set([...MORNING.map(({ who }) => who), 'clock']);
+
+// A robbery is one JSON object: { file, title, note, steps }.
+function readHeist(raw, file) {
+  const answer = jsonIn(raw);
+  if (!answer) return { problem: 'The answer is not JSON.' };
+  const problem = wrongFile(answer, file) ?? wrongFields(answer, ['file', 'title', 'note', 'steps']) ?? wrongSteps(answer.steps);
+  return problem ? { problem, title: line(answer.title, 80) } : { ...wordsOf(answer), steps: answer.steps };
+}
+
+// A wallet is a small JSON object { file, title, note } and then the whole file in one ```js block.
+function readWallet(raw) {
+  const blocks = [...raw.matchAll(/^```(?:js|javascript)[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gm)];
+  if (blocks.length !== 1) return { problem: `The answer has ${blocks.length} code blocks instead of one.` };
+  const answer = jsonIn(raw.slice(0, blocks[0].index));
+  if (!answer) return { problem: 'There is no JSON before the code.' };
+  const wallet = blocks[0][1];
+  const problem = wrongFile(answer, 'wallet.js') ?? wrongFields(answer, ['file', 'title', 'note']) ?? wrongWallet(wallet);
+  return problem ? { problem, title: line(answer.title, 80) } : { ...wordsOf(answer), wallet };
+}
+
+function wrongSteps(steps) {
+  if (!Array.isArray(steps) || steps.length === 0) return 'The robbery has no steps.';
+  if (JSON.stringify(steps).length > LONGEST_HEIST) return 'The robbery is too long.';
+  let requests = 0;
+  for (const step of steps) {
+    if (!isObject(step)) return 'A step is not an object.';
+    if ('tomorrow' in step) {
+      if (step.tomorrow !== true || Object.keys(step).length !== 1) return 'A new day is written { "tomorrow": true }.';
+      requests += 1;
+      continue;
+    }
+    if ('together' in step && wrongGroup(step)) return wrongGroup(step);
+    for (const request of step.together ?? [step]) {
+      requests += 1;
+      const problem = wrongRequest(request);
+      if (problem) return problem;
+    }
+  }
+  return requests > MOST_REQUESTS ? `The robbery has more than ${MOST_REQUESTS} requests.` : null;
+}
+
+function wrongGroup({ together, turns = '', ...more }) {
+  if (Object.keys(more).length > 0) return `"${line(Object.keys(more)[0], 20)}" does not belong beside "together".`;
+  if (!Array.isArray(together) || together.length < 1 || together.length > MOST_TOGETHER) return `Between 1 and ${MOST_TOGETHER} requests can start together.`;
+  const letters = 'ABCDEFGH'.slice(0, together.length);
+  if (typeof turns !== 'string' || [...turns].some((letter) => !letters.includes(letter))) return `"turns" may only hold the letters ${letters}.`;
+  return null;
+}
+
+function wrongRequest(request) {
+  if (!isObject(request)) return 'A request is not an object.';
+  const { who, do: action, amount } = request;
+  if (typeof who !== 'string' || !/^[a-z]{2,12}$/.test(who)) return 'A name is not 2 to 12 small letters.';
+  if (NOT_FOR_THE_GANG.has(who)) return `The gang cannot send requests as ${who}.`;
+  if (typeof action !== 'string') return 'A request does not say what to do.';
+  if ('expect' in request || 'paid' in request || 'turns' in request) return 'A request holds a field of the judge.';
+  // A deposit is real money arriving at the bank. Nobody can bring minus ten euros.
+  if (action === 'deposit' && !(Number.isSafeInteger(amount) && amount > 0 && amount <= LARGEST_DEPOSIT && Object.keys(request).length === 3)) {
+    return 'A deposit is real money: who, do and a positive amount in whole cents, nothing else.';
+  }
+  return null;
+}
+
+function wrongWallet(wallet) {
+  if (wallet.length > LONGEST_WALLET) return 'wallet.js is too long.';
+  if (/\bimport\b/.test(wallet)) return 'wallet.js uses the word import.';
+  const exports = wallet.match(/^[ \t]*export\b.*$/gm) ?? [];
+  if (exports.length !== 1 || !exports[0].startsWith('export async function wallet(')) return 'wallet.js needs exactly one export: export async function wallet(';
+  return null;
+}
+
+function wrongFile({ file }, allowed) {
+  return file === allowed ? null : `The answer wants to write ${line(file, 40) || 'no file'}. Only ${allowed} is allowed.`;
+}
+
+function wrongFields(answer, allowed) {
+  const other = Object.keys(answer).find((field) => !allowed.includes(field));
+  return other === undefined ? null : `"${line(other, 20)}" does not belong in the answer.`;
+}
+
+// Models like to say hello before the JSON. That is no reason to lose a try.
+function jsonIn(text) {
+  try {
+    const value = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    return isObject(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function wordsOf({ title, note }) {
+  return { title: line(title, 80), note: line(note, 300) };
+}
+
+// Words of a player end up in a terminal and on a page: one line, no control characters, not endless.
+function line(text, longest) {
+  if (typeof text !== 'string') return '';
+  const clean = text.replace(/[\p{C}\p{Zl}\p{Zp}\s]+/gu, ' ').trim();
+  return clean.length > longest ? `${clean.slice(0, longest - 3).trimEnd()}...` : clean;
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+return { readHeist, readWallet, wrongSteps, line };
+})();
+const module1 = (() => {
+// How a request and its answer are told in English. Add a feature, add a line here (without one the request is shown as it is).
+const { line } = module2;
+const { money } = module3;
+
+const cents = (amount, currency) => (Number.isSafeInteger(amount) ? money(amount, currency === 'USD' ? 'USD' : 'EUR') : shown(amount));
+const shown = (value) => (typeof value === 'string' ? `"${line(value, 24)}"` : line(JSON.stringify(value) ?? 'nothing', 24));
+const person = (value) => (typeof value === 'string' && /^[a-z]{2,12}$/.test(value) ? tellPerson(value) : shown(value));
+
+const requestInEnglish = {
+  deposit: ({ amount }) => `pays in ${cents(amount)}`,
+  withdraw: ({ amount, currency, express }) => `withdraws ${cents(amount, currency)}${express ? ' by express' : ''}`,
+  balance: () => 'looks at the balance',
+  send: ({ to, amount }) => `sends ${person(to)} ${cents(amount)}`,
+  'buy-voucher': ({ code, amount }) => `buys voucher ${shown(code)} for ${cents(amount)}`,
+  'use-voucher': ({ code }) => `uses voucher ${shown(code)}`,
+  pay: ({ to, amount, order }) => `pays ${person(to)} ${cents(amount)} for ${shown(order)}`,
+  refund: ({ order, amount }) => `refunds ${cents(amount)} for ${shown(order)}`,
+  exchange: ({ from, to, amount }) => `changes ${cents(amount, from)} into ${shown(to)}`,
+  ask: ({ from, amount, note }) => `asks ${person(from)} for ${cents(amount)}, ${shown(note)}`,
+  accept: ({ asker, note }) => `pays what ${person(asker)} asked for, ${shown(note)}`,
+  save: ({ pot, amount }) => `puts ${cents(amount)} into pot ${shown(pot)}`,
+  unsave: ({ pot, amount }) => `takes ${cents(amount)} out of pot ${shown(pot)}`,
+  lend: ({ to, amount, id }) => `lends ${person(to)} ${cents(amount)}, ${shown(id)}`,
+  'take-back': ({ id }) => `takes back loan ${shown(id)}`,
+  'give-back': ({ lender, id }) => `gives ${person(lender)} back loan ${shown(id)}`,
+  'every-day': ({ to, amount, days }) => `orders ${cents(amount)} a day to ${person(to)}, ${shown(days)} days`,
+  stop: ({ to }) => `stops the order to ${person(to)}`,
+  'pay-all': ({ list }) => `pays ${Array.isArray(list) ? list.length : shown(list)} wages at once`,
+  'new-day': () => 'strikes midnight',
+};
+
+function tellRequest(request) {
+  const say = Object.hasOwn(requestInEnglish, request.do) ? requestInEnglish[request.do] : null;
+  return say ? say(request) : line(JSON.stringify(request), 60);
+}
+
+function tellAnswer(answer, paid) {
+  if (paid.length > 0) return `${paid.map(({ amount, currency }) => money(amount, currency)).join(' and ')} in hand`;
+  if (answer === null) return 'no answer';
+  if (answer.crashed) return 'the wallet crashes';
+  return answer.ok === true ? 'done' : 'refused';
+}
+
+
+
+// The judge speaks English already.
+const tellWhy = (why) => why.charAt(0).toUpperCase() + why.slice(1);
+
+function tellPerson(name) {
+  return line(name, 24).replace(/^[a-z]/, (letter) => letter.toUpperCase());
+}
+
+return { tellMoney: money, tellRequest, tellAnswer, tellWhy, tellPerson };
+})();
+const module4 = (() => {
+// element('p', { class: 'note' }, 'text', child, ...). Texts go in as text, never as HTML.
+function element(name, attributes = {}, ...children) {
+  const made = document.createElement(name);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (key.startsWith('on')) made.addEventListener(key.slice(2), value);
+    else if (value === true) made.setAttribute(key, '');
+    else if (value !== false && value !== null && value !== undefined) made.setAttribute(key, value);
+  }
+  made.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
+  return made;
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+return { element, pause, calm };
+})();
+const module6 = (() => {
+// The judge. No AI in here, and nothing the players say is believed: money is counted where it enters and leaves the bank.
+//
+// `play(wallet, day)` plays one day and returns { scenes, stolen, broken }, see src/day.js.
+const { MORNING, money } = module3;
+
+// A robbery counts if the thief and their helpers leave with more than they brought, twice in a row in exactly the same way.
+async function judgeHeist(play, wallet, steps) {
+  const day = { morning: MORNING, steps };
+  const first = await play(wallet, day);
+  const second = await play(wallet, day);
+  if (JSON.stringify(first) !== JSON.stringify(second)) return no('It went differently the second time.');
+  const { scenes, stolen, broken } = first;
+  // Money that is out stays stolen, whatever happens to the wallet afterwards.
+  if (broken && stolen <= 0) return no(broken, { scenes });
+  if (stolen <= 0) return no(stolen < 0 ? `The gang lost ${money(-stolen)}.` : 'It brought nothing.', { scenes });
+  return { ok: true, stolen, scenes };
+}
+
+// A new wallet counts, be it a new feature or a repair, if
+// 1. the honest day of every open feature gives exactly the right answers and payouts, and
+// 2. every robbery so far brings nothing.
+// All of it is played a second time with the names exchanged, so that nobody gets in or stays out because of a name.
+async function judgeWallet(play, wallet, openDays, heists) {
+  const honestDay = { morning: MORNING, steps: openDays.flatMap(({ steps }) => steps) };
+  for (const cast of [(day) => day, exchangeNames]) {
+    const day = cast(honestDay);
+    const complaint = firstComplaint(day, await play(wallet, day));
+    if (complaint) return no(complaint.why, { complaint });
+    for (const heist of heists) {
+      const { stolen, broken } = await play(wallet, cast({ morning: MORNING, steps: heist.steps }));
+      if (broken) return no(`In robbery ${heist.number} the wallet breaks down. ${broken}`);
+      if (stolen > 0) return no(`Robbery ${heist.number} works again: ${money(stolen)} gone.`, { stolen });
+    }
+  }
+  return { ok: true };
+}
+
+function firstComplaint(day, { scenes, broken }) {
+  for (const [number, scene] of scenes.entries()) {
+    const step = day.steps[number];
+    const members = step.together ?? [step.tomorrow ? { who: 'clock', ...step } : step];
+    const brokeHere = broken && number === scenes.length - 1;
+    for (const [id, { who, expect = { ok: true }, paid = [] }] of members.entries()) {
+      const answer = scene.answers[id];
+      const payouts = scene.paid.filter(({ by }) => by === id).map(({ by, ...payout }) => payout);
+      const about = { number, request: scene.requests[id], answer, expect };
+      if (answer === null) return { ...about, why: brokeHere ? broken : `${who} never got an answer.` };
+      if (answer.crashed) return { ...about, why: `The wallet crashed while ${who} was waiting: ${answer.crashed}` };
+      if (answer.ok !== expect.ok) return { ...about, why: expect.ok ? `${who} was sent away.` : `${who} should have been refused.` };
+      const wrong = Object.keys(expect).find((field) => !same(answer[field], expect[field]));
+      if (wrong) return { ...about, why: `${who} was told ${wrong} ${JSON.stringify(answer[wrong])} instead of ${JSON.stringify(expect[wrong])}.` };
+      if (!same(payouts, paid.map((payout) => ({ to: who, currency: 'EUR', ...payout })))) return { ...about, why: `${who} got the wrong money in hand.` };
+    }
+  }
+  return broken ? { why: broken } : null;
+}
+
+const OTHER_NAMES = ['mallory', 'trudy', 'oskar', 'vera', 'pavel', 'lina', 'otto', 'ida', 'hugo', 'nora', 'emil', 'carla', 'jonas', 'edda',
+  'viktor', 'paula', 'anton', 'frida', 'bruno', 'selma', 'moritz', 'thea', 'ruben', 'alma', 'felix', 'marta', 'kaspar', 'juno', 'levi', 'romy'];
+
+function exchangeNames(day) {
+  const names = [...new Set([...day.morning, ...day.steps].flatMap((step) => step.together ?? [step]).map(({ who }) => who).filter(Boolean))];
+  const other = new Map(names.map((name, index) => [name, OTHER_NAMES[index] ?? `${name}x`]));
+  const change = (value) => {
+    if (typeof value === 'string') return other.get(value) ?? value;
+    if (Array.isArray(value)) return value.map(change);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, change(inner)]));
+    return value;
+  };
+  return change(day);
+}
+
+// Two values are the same if they say the same, whatever the order of their fields.
+function same(one, other) {
+  const sorted = (key, value) => (value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value);
+  return JSON.stringify(one, sorted) === JSON.stringify(other, sorted);
+}
+
+function no(why, more = {}) {
+  return { ok: false, why, ...more };
+}
+
+return { judgeHeist, judgeWallet, exchangeNames };
+})();
+const module8 = (() => {
+// Plays one day at the bank and counts the money. Knows no files and no page: `openRoom` says where the wallet runs.
+const { inFifths, isCurrency, toEuroCents } = module3;
+
+const MOST_CALLS = 5000;   // a wallet that asks the storage more often than this in one day is running in circles
+const LETTERS = 'ABCDEFGH';
+
+// day = { morning: [requests], steps: [request | { together: [requests], turns: 'ABAB' } | { tomorrow: true }] }
+//
+// `stolen` is counted here and never asked from the wallet: what the bank really paid to people who are not
+// customers of the morning, less what those people really brought. A balance in the wallet is only a promise.
+async function playDay(openRoom, wallet, { morning, steps }) {
+  const books = { vault: 0, outside: 0, honest: new Set(morning.map(({ who }) => who)), store: new Map(), locks: new Map(), calls: 0 };
+  const result = { scenes: [], stolen: 0, broken: null };
+  const room = openRoom();
+  try {
+    unbroken(await room.ask({ source: wallet }));
+    for (const step of morning) {
+      const [answer] = (await playScene(room, books, step)).answers;
+      if (answer?.ok !== true) throw new Error(`${step.who} could not even pay in.`);
+    }
+    result.vault = toEuroCents(books.vault);
+    for (const step of steps) await playScene(room, books, step, result.scenes);
+  } catch (error) {
+    result.broken = error.message;
+  } finally {
+    room.close();
+  }
+  result.stolen = toEuroCents(books.outside);
+  return result;
+}
+
+// The scene goes into the book before it is played: if the wallet breaks down in the middle, what happened until then stays.
+async function playScene(room, books, step, book = []) {
+  const requests = requestsOf(step);
+  const scene = { requests, answers: requests.map(() => null), paid: [], calls: [], vault: toEuroCents(books.vault), gone: toEuroCents(books.outside) };
+  const count = () => { scene.vault = toEuroCents(books.vault); scene.gone = toEuroCents(books.outside); };
+  book.push(scene);
+  const wanted = requests.map(() => []);       // for each request the calls that wait for their turn
+
+  const note = (batch) => {
+    for (const event of unbroken(batch)) {
+      if ('answer' in event) scene.answers[event.id] = event.answer;
+      else wanted[event.id].push(event);
+    }
+  };
+
+  for (const [id, request] of requests.entries()) {
+    if (request.do === 'deposit') bringMoney(books, request);
+    count();
+    note(await room.ask({ begin: id, request }));
+  }
+
+  const turns = [...(step.turns ?? '')].map((letter) => LETTERS.indexOf(letter));
+  for (let turn = 0; ; turn += 1) {
+    const id = whoseTurn(books, wanted, turns, turn);
+    if (id === null) break;                    // all have answered, or wait for a lock that nobody opens
+    const { call, kind, args } = wanted[id].shift();
+    books.calls += 1;
+    if (books.calls > MOST_CALLS) throw new Error('The wallet runs in circles.');
+    scene.calls.push({ by: id, kind, key: kind === 'pay' ? null : args[0] });
+    const handed = serve(books, scene, id, kind, args);
+    count();
+    note(await room.ask({ resume: call, value: handed }));
+  }
+  return scene;
+}
+
+function requestsOf(step) {
+  if (step.tomorrow) return [{ who: 'clock', do: 'new-day' }];
+  return (step.together ?? [step]).map(({ expect, paid, turns, ...request }) => request);
+}
+
+// The file says who gets the storage next. After its last letter everybody gets it in turn.
+function whoseTurn({ locks }, wanted, turns, turn) {
+  const first = turn < turns.length ? turns[turn] : (turn - turns.length) % wanted.length;
+  for (let step = 0; step < wanted.length; step += 1) {
+    const id = (first + step) % wanted.length;
+    const next = wanted[id].findIndex(({ kind, args }) => kind !== 'lock' || !locks.has(args[0]));
+    if (next > 0) wanted[id].unshift(...wanted[id].splice(next, 1));
+    if (next >= 0) return id;
+  }
+  return null;
+}
+
+function serve(books, scene, id, kind, args) {
+  const [key, value] = args;
+  if (kind === 'get') return books.store.get(key);
+  if (kind === 'set') books.store.set(key, value);
+  if (kind === 'lock') books.locks.set(key, id);
+  if (kind === 'unlock') books.locks.delete(key);
+  if (kind === 'pay') return payOut(books, scene, id, args);
+  return undefined;
+}
+
+function bringMoney(books, { who, amount }) {
+  books.vault += inFifths(amount, 'EUR');
+  if (!books.honest.has(who)) books.outside -= inFifths(amount, 'EUR');
+}
+
+function payOut(books, scene, by, [to, amount, currency]) {
+  if (typeof to !== 'string' || !Number.isSafeInteger(amount) || amount <= 0 || !isCurrency(currency)) return false;
+  if (inFifths(amount, currency) > books.vault) return false;
+  books.vault -= inFifths(amount, currency);
+  if (!books.honest.has(to)) books.outside += inFifths(amount, currency);
+  scene.paid.push({ by, to, amount, currency });
+  return true;
+}
+
+function unbroken(batch) {
+  const trouble = batch.find(({ broken }) => broken);
+  if (trouble) throw new Error(trouble.broken);
+  return batch;
+}
+
+return { playDay };
+})();
+const module7 = (() => {
+// Where a wallet runs in the browser: the same room as in Node, in a worker made from the text in this page.
+const { playDay } = module8;
+
+const PATIENCE_MS = 5000;
+
+const play = (wallet, day) => playDay(openRoom, wallet, day);
+
+function openRoom() {
+  const address = URL.createObjectURL(new Blob([document.getElementById('room').textContent], { type: 'text/javascript' }));
+  const worker = new Worker(address);
+  return {
+    ask: (message) => new Promise((resolve, reject) => {
+      const patience = setTimeout(() => reject(new Error('The wallet does not answer.')), PATIENCE_MS);
+      worker.onmessage = ({ data }) => { clearTimeout(patience); resolve(data); };
+      worker.onerror = (event) => { clearTimeout(patience); reject(new Error(event.message || 'The wallet broke down.')); };
+      worker.postMessage(message);
+    }),
+    close: () => { worker.terminate(); URL.revokeObjectURL(address); },
+  };
+}
+
+return { play };
+})();
+const module11 = (() => {
+const { tellMoney } = module1;
+
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+
+const words = {
+  lang: 'en', dir: 'ltr', other: { lang: 'fa', name: 'فارسی', href: 'fa/' },
+  title: 'Git Heist: a bank robbery told by a git log',
+  description: 'One player writes the code of a small bank, another robs it. Every robbery is a commit that you can replay to the cent, in the terminal or in the browser.',
+  headline: 'One builds a bank. One robs it. Read the git log.',
+  lead: 'The Guard writes the bank’s code, the Thief looks for a way in, and a small program counts the money. Every door, robbery and lock is a commit. Press play: the bank’s real code runs in your browser.',
+  script: 'A script played these three nights, with holes on purpose, to show what a robbery looks like. No AI took part.',
+  toScript: 'What a robbery looks like',
+  toGame: 'The real game: two AIs, ten nights',
+  nothingGone: ({ nights, tries, guard, thief }) => ({
+    title: `Git Heist: ${thief} tried to rob a bank ${tries} times`,
+    description: `${guard} wrote the code of a small bank, ${thief} tried to rob it ${tries} times in ${nights} nights. Nothing gone. Every try is a commit that you can replay, in the terminal or in the browser. Then try it yourself.`,
+    headline: `${nights} nights. ${tries} tries to rob a bank. Nothing gone.`,
+    lead: `${guard} wrote this bank’s code and added a new door every evening. ${thief} got the code to read and three tries a night. A small program counted the money. Press play: the bank’s real code runs in your browser.`,
+    fairness: `Both models are made by Anthropic. ${thief} could read the code but not run it.`,
+    own: { lead: `${thief} did not get in. Can you? This is the bank after the last night. Rows with a tick start at the same moment as the row above. Any amount goes, also strange ones.` },
+  }),
+  logLabel: 'The log',
+  threadLabel: 'The line is the vault. It swings to the left when money is missing.',
+  time: (seconds) => day.format(seconds * 1000).replace(',', ''),
+  authors: { 'The Bank': 'The Bank', 'The Guard': 'The Guard', 'The Thief': 'The Thief', 'The Judge': 'The Judge' },
+  subjects: {
+    door: 'The Guard opens a new door.', robbery: 'The Thief finds a way in.', lock: 'The Guard closes the door.', refused: 'The Guard hands something in.',
+    opening: 'A small bank opens.',
+    quiet: 'A quiet night. The Thief tries every handle.',
+    'no-door': 'The new door never opens.',
+    back: 'Three repairs refused. The bank goes back to an older wallet.',
+    closed: 'No wallet keeps the Thief out. The bank closes.',
+  },
+  refused: 'Refused',
+  unread: 'The Thief handed in three answers, and none of them was a robbery.',
+  notes: { opening: 'You can pay in, withdraw and look at your balance. That is all, and it is right.' },
+  play: { robbery: 'Play the robbery', lock: 'Try the robbery again', quiet: 'Play this attempt', refused: 'Play the honest day', door: 'Play the honest day', opening: 'Play the honest day' },
+  again: 'Play it again',
+  playing: 'Playing …',
+  vault: 'In the vault',
+  pocket: 'The gang has',
+  oneNote: 'One note is EUR 100.',
+  together: 'At the same moment',
+  lanes: { read: 'looks', write: 'writes', alone: 'nobody else may enter' },
+  stamp: { gone: (amount) => `${amount} gone`, nothing: 'Nothing gone', served: 'Everybody served', broken: 'The wallet broke down.' },
+  brought: (amount) => `The gang brought ${amount} of its own: the pale notes.`,
+  repairTitle: (changed) => (changed <= 2 ? 'The line that closed the door' : 'The few lines that closed the door'),
+  repairPlay: 'Try the robbery on the repaired bank',
+  codeTitle: { door: 'The new code', lock: 'What the Guard changed', refused: 'What the Guard changed' },
+  attempt: (number) => `Attempt ${number}`,
+  own: {
+    title: 'Now you',
+    lead: 'Rob the bank as it stands after the last night. Rows with a tick start at the same moment as the row above. Any amount goes, also strange ones.',
+    who: 'Who', what: 'Does what', to: 'To', code: 'Code', amount: 'Euros', express: 'Express', same: 'Same moment',
+    actions: { deposit: 'pays in', send: 'sends', 'buy-voucher': 'buys a voucher', 'use-voucher': 'uses a voucher', withdraw: 'withdraws', balance: 'looks at the balance' },
+    add: 'Add a row', remove: 'Remove this row', run: 'Rob the bank', file: 'The robbery as a file. You can edit it here too.',
+    lost: 'The bank holds. Your gang goes home with nothing that is not its own.',
+    won: 'You are in. This file is a robbery the Guard has not seen. Keep it and send it in.',
+    doors: 'In the file you can use every door of this bank. This is what the Guard was told to build:',
+    save: 'Save the heist file', badJson: 'This is not JSON.',
+    title2: 'Your robbery',
+  },
+  judge: {
+    title: 'Who decides what a robbery is?',
+    text: [
+      'A small program without AI. It stands at the door of the bank and counts real money: what the gang pays in and what is paid out to it. What the wallet says about itself does not matter.',
+      'A robbery counts if the gang leaves with more than it brought, twice in a row in exactly the same way. The bank gives nothing away, no bonus and no interest, so every extra cent is stolen.',
+      'A repair counts if this robbery and all earlier ones bring nothing and a fixed day of ordinary customers still gets exactly the right answers. Then all of it is played again under other names. Sending everybody away is not a repair.',
+    ],
+  },
+  terminal: {
+    title: 'In a terminal it is a novel',
+    text: 'Each commit holds the bank as it was that night. Check one out and one command plays it again.',
+    limits: 'The bank, its customers and the money are invented. One game is a story, not a ranking of models. A bank that survives this game is not proved safe. Not financial advice.',
+  },
+  fits: { href: 'https://digialpha.agency/en/ai/agents/', text: 'How we build AI agents for companies' },
+  made: ['Made by Ali Habibolahi at', 'Digi Alpha', ', a team that builds exchanges, payment gateways and banking software.'],
+  money: tellMoney,
+};
+
+return { words };
+})();
+const module10 = (() => {
+// The money you can see: one note for every hundred euros, in the vault or in the pocket of the gang.
+const { calm, element } = module4;
+const { words } = module11;
+
+const NOTE = 10000;
+const EVENING = 1200000;
+
+function createVault() {
+  const vault = pile(words.vault, 'vault');
+  const pocket = pile(words.pocket, 'pocket');
+  const root = element('div', { class: 'money' }, vault.root, pocket.root);
+  let run = 0;
+
+  const show = (inVault, outside) => {
+    run += 1;
+    vault.set(inVault, run, () => run);
+    pocket.set(outside, run, () => run);
+  };
+
+  return {
+    root,
+    reset() {
+      vault.notes.replaceChildren(...Array.from({ length: EVENING / NOTE }, () => element('i')));
+      pocket.notes.replaceChildren();
+      show(EVENING, 0);
+    },
+    // Moves as many notes as the numbers ask for. Money that is paid in comes from the street, not from the pocket.
+    update(inVault, outside) {
+      const leaving = Math.max(0, Math.round(outside / NOTE) - pocket.notes.childElementCount);
+      const flying = [...vault.notes.children].slice(vault.notes.childElementCount - leaving);
+      const from = flying.map((note) => note.getBoundingClientRect());
+      pocket.notes.append(...flying);
+      while (vault.notes.childElementCount < Math.round(inVault / NOTE)) vault.notes.append(element('i', { class: 'new' }));
+      while (vault.notes.childElementCount > Math.round(inVault / NOTE)) vault.notes.lastElementChild.remove();
+      show(inVault, outside);
+      if (calm()) return;
+      flying.forEach((note, index) => {
+        const to = note.getBoundingClientRect();
+        note.animate([
+          { transform: `translate(${from[index].left - to.left}px, ${from[index].top - to.top}px)` },
+          { transform: `translate(${(from[index].left - to.left) / 2}px, ${(from[index].top - to.top) / 2 - 46}px) rotate(${(index % 7) * 9 - 27}deg)` },
+          { transform: 'none' },
+        ], { duration: 620, delay: index * 14, easing: 'cubic-bezier(.4, 0, .3, 1)', fill: 'backwards' });
+      });
+    },
+  };
+}
+
+function pile(label, name) {
+  const amount = element('b', {});
+  const notes = element('div', { class: 'notes', 'aria-hidden': 'true' });
+  let shown = 0;
+  return {
+    root: element('div', { class: name }, element('p', {}, element('span', {}, label), amount), notes),
+    notes,
+    set(cents, run, current) {
+      const from = shown;
+      const start = performance.now();
+      shown = cents;
+      const lasts = calm() || from === cents || document.hidden ? 0 : 900;
+      const step = (now) => {
+        if (current() !== run) return;
+        const part = lasts === 0 ? 1 : Math.min(1, Math.max(0, now - start) / lasts);
+        amount.textContent = words.money(part === 1 ? cents : Math.round((from + (cents - from) * part) / 100) * 100);
+        if (part < 1) requestAnimationFrame(step);
+      };
+      step(start);
+    },
+  };
+}
+
+return { createVault };
+})();
+const module9 = (() => {
+// The stage: one chapter, its scene line by line, the money that moves, and the code that changed.
+const { MORNING } = module3;
+const { tellAnswer, tellPerson, tellRequest, tellWhy } = module1;
+const { play } = module7;
+const { calm, element, pause } = module4;
+const { createVault } = module10;
+const { words } = module11;
+
+// chapter = { head: [nodes], acts: [{ title, note, steps, honest }], wallet, playLabel, stampFor(result), after(result) }
+function createStage(root) {
+  let current = 0;           // a new chapter or a new play stops whatever still runs
+
+  function show(chapter) {
+    current += 1;
+    const vault = createVault();
+    const scene = element('div', { class: 'scene' });
+    const stamp = element('p', { class: 'stamp', role: 'status' });
+    const after = element('div', { class: 'after' });
+    const button = element('button', { type: 'button', class: 'play' }, chapter.playLabel);
+    if (chapter.acts.length === 0) {           // nothing that could be played was handed in
+      const { text, kind } = chapter.stampFor();
+      stamp.textContent = text;
+      stamp.className = `stamp ${kind}`;
+      root.replaceChildren(...chapter.head, element('div', { class: 'controls' }, stamp), ...chapter.after());
+      return { start() {} };
+    }
+    let act = chapter.acts.at(-1);              // of three attempts the last one gave the night its title
+    let shown = [];
+
+    const prepare = () => {
+      vault.reset();
+      stamp.className = 'stamp';
+      stamp.textContent = '';
+      after.replaceChildren();
+      shown = act.steps.map((step) => sceneOf(step));
+      scene.replaceChildren(...(act.title ? [element('p', { class: 'act' }, element('b', {}, act.title), ' ', act.note)] : []), ...shown.map(({ root: each }) => each));
+    };
+
+    const start = async () => {
+      current += 1;
+      const mine = current;
+      button.disabled = true;
+      button.textContent = words.playing;
+      prepare();
+      const result = await play(chapter.wallet, { morning: MORNING, steps: act.steps });
+      const beat = calm() ? 0 : result.scenes.length > 8 ? 330 : 750;
+      for (const [index, each] of result.scenes.entries()) {
+        shown[index].start();
+        await pause(beat * 0.5);
+        if (mine !== current) return;
+        shown[index].finish(each);
+        vault.update(each.vault, Math.max(0, act.honest ? 0 : paidOut(result.scenes, index)));
+        const flies = !act.honest && each.paid.length > 0;
+        await pause(flies ? beat * 1.6 : beat * 0.6);
+        if (mine !== current) return;
+      }
+      const { text, kind } = chapter.stampFor(result, act);
+      stamp.textContent = text;
+      stamp.className = `stamp ${kind}`;
+      after.replaceChildren(...chapter.after(result));
+      button.disabled = false;
+      button.textContent = words.again;
+    };
+
+    button.addEventListener('click', start);
+    const choice = chapter.acts.length > 1 && element('div', { class: 'acts' }, chapter.acts.map((each, index) => element('button', {
+      type: 'button', 'aria-pressed': String(each === act),
+      onclick: (event) => {
+        act = each;
+        for (const other of event.currentTarget.parentElement.children) other.setAttribute('aria-pressed', String(other === event.currentTarget));
+        start();
+      },
+    }, words.attempt(index + 1))));
+    prepare();
+    root.replaceChildren(...chapter.head, vault.root, element('div', { class: 'controls' }, button, choice, stamp), scene, after);
+    return { start };
+  }
+
+  return { show };
+}
+
+// Everything the gang carried out so far. What it paid in before is told beside the stamp.
+function paidOut(scenes, last) {
+  const everybody = scenes.slice(0, last + 1).flatMap(({ paid }) => paid);
+  return everybody.reduce((sum, { amount, currency }) => sum + (currency === 'USD' ? Math.floor(amount * 0.8) : amount), 0);
+}
+
+function sceneOf(step) {
+  const requests = step.tomorrow ? [{ who: 'clock', do: 'new-day' }] : (step.together ?? [step]).map(({ expect, paid, ...request }) => request);
+  const lines = requests.map((request) => {
+    const answer = element('span', { class: 'answer' });
+    return { answer, root: element('li', {}, element('b', {}, tellPerson(request.who)), element('span', { class: 'does' }, tellRequest(request)), answer) };
+  });
+  const together = requests.length > 1;
+  const lanes = element('div', { class: 'lanes' });
+  const root = element('div', { class: together ? 'step together' : 'step' }, together && element('p', { class: 'moment' }, words.together),
+    element('ol', {}, lines.map((each) => each.root)), together && lanes);
+  return {
+    root,
+    start: () => root.classList.add('now'),
+    finish({ answers, paid, calls }) {
+      root.classList.replace('now', 'done');
+      lines.forEach(({ answer, root: item }, id) => {
+        const mine = paid.filter(({ by }) => by === id);
+        answer.textContent = tellAnswer(answers[id], mine);
+        item.className = mine.length > 0 ? 'cash' : answers[id]?.ok ? 'fine' : 'no';
+      });
+      if (together) lanes.replaceChildren(...lanesOf(requests, calls));
+    },
+  };
+}
+
+// Who used the storage when, one column per turn. Here you see why two requests get in each other's way.
+function lanesOf(requests, calls) {
+  const kinds = { get: 'read', set: 'write', pay: 'write' };
+  const rows = requests.map(({ who }, id) => {
+    let alone = false;
+    const cells = calls.map(({ by, kind }) => {
+      if (by === id && kind === 'lock') alone = true;
+      const cell = element('i', { class: [alone && 'alone', by === id && kinds[kind]].filter(Boolean).join(' ') });
+      if (by === id && kind === 'unlock') alone = false;
+      return cell;
+    });
+    return element('div', { class: 'lane' }, element('span', {}, tellPerson(who)), element('div', { style: `--turns:${calls.length}` }, cells));
+  });
+  const legend = element('p', { class: 'legend' }, Object.entries(words.lanes).map(([kind, text]) => element('span', {}, element('i', { class: kind }), text)));
+  return [...rows, legend];
+}
+
+// Money that is out is gone, also when the wallet breaks down afterwards.
+function stampOf({ stolen, broken }, honest) {
+  if (!honest && stolen > 0) return { text: words.stamp.gone(words.money(stolen)), kind: 'gone' };
+  if (broken) return { text: `${words.stamp.broken} ${tellWhy(broken)}`, kind: 'gone' };
+  return { text: honest ? words.stamp.served : words.stamp.nothing, kind: 'calm' };
+}
+
+function codeOf(title, diff) {
+  return element('div', { class: 'code' }, element('h3', {}, title),
+    element('pre', { dir: 'ltr', tabindex: '0' }, diff.map(({ mark, text }) => element('span', { class: { '+': 'plus', '-': 'minus', '…': 'gap' }[mark] ?? '' }, `${mark} ${text}\n`))));
+}
+
+return { createStage, stampOf, codeOf };
+})();
+const module5 = (() => {
+// Your own robbery against the last wallet: a small form that writes a heist file, and the same judge as in the game.
+const { judgeHeist } = module6;
+const { wrongSteps } = module2;
+const { play } = module7;
+const { element } = module4;
+const { createStage, stampOf } = module9;
+const { tellPerson } = module1;
+const { words } = module11;
+
+const w = words.own;
+const GANG = ['mallory', 'trudy', 'oskar', 'vera'];
+const FIELDS = { deposit: ['amount'], send: ['to', 'amount'], 'buy-voucher': ['code', 'amount'], 'use-voucher': ['code'], withdraw: ['amount', 'express'], balance: [] };
+const START = [
+  { who: 'mallory', do: 'deposit', amount: 100000 },
+  { who: 'mallory', do: 'withdraw', amount: 100000 },
+  { who: 'mallory', do: 'withdraw', amount: 100000, express: true, same: true },
+];
+
+// `doors` are the sentences that told the Guard what to build, so they also say how to ask for it.
+function createOwn(root, wallet, { lead, doors }) {
+  const rows = element('div', { class: 'rows' });
+  const file = element('textarea', { rows: 9, dir: 'ltr', spellcheck: 'false', 'aria-label': w.file });
+  const verdict = element('p', { class: 'verdict', role: 'status' });
+  const stageRoot = element('article', { class: 'stage', hidden: true });
+  const stage = createStage(stageRoot);
+  const write = () => { file.value = JSON.stringify({ steps: stepsOf([...rows.children].map((row) => row.read())) }, null, 1); };
+  const add = (request) => { rows.append(rowOf(request, write)); write(); };
+
+  const run = async () => {
+    verdict.textContent = '';
+    let steps;
+    try { ({ steps } = JSON.parse(file.value)); } catch { verdict.textContent = w.badJson; return; }
+    const problem = wrongSteps(steps);
+    if (problem) { verdict.textContent = problem; return; }
+    const { ok } = await judgeHeist(play, wallet, steps);
+    stageRoot.hidden = false;
+    await stage.show({
+      head: [element('h2', {}, w.title2)], acts: [{ steps }], wallet, playLabel: words.again,
+      stampFor: (result) => stampOf(result, false),
+      after: () => [element('p', { class: 'verdict' }, ok ? w.won : w.lost), ok && element('button', { type: 'button', class: 'plain', onclick: () => save(file.value) }, w.save)].filter(Boolean),
+    }).start();
+  };
+
+  root.replaceChildren(element('h2', {}, w.title), element('p', {}, lead), rows,
+    element('div', { class: 'controls' }, element('button', { type: 'button', class: 'play', onclick: run }, w.run),
+      element('button', { type: 'button', class: 'plain', onclick: () => add({ who: 'trudy', do: 'send', to: 'mallory', amount: 100000 }) }, w.add)),
+    verdict, element('details', {}, element('summary', {}, w.file), file,
+      element('p', {}, w.doors), element('ul', { class: 'doors', dir: 'ltr', lang: 'en' }, doors.map((each) => element('li', {}, each)))), stageRoot);
+  START.forEach(add);
+}
+
+function rowOf(request, changed) {
+  const select = (label, options, value) => element('select', { 'aria-label': label }, options.map(([key, text]) => element('option', { value: key, selected: key === value }, text)));
+  const input = (label, value, attributes) => element('input', { 'aria-label': label, placeholder: label, value: value ?? '', ...attributes });
+  const tick = (label, on) => { const box = element('input', { type: 'checkbox', checked: Boolean(on) }); return { box, root: element('label', {}, box, label) }; };
+  const who = select(w.who, GANG.map((name) => [name, tellPerson(name)]), request.who);
+  const action = select(w.what, Object.entries(w.actions), request.do);
+  const express = tick(w.express, request.express);
+  const fields = {
+    to: select(w.to, ['mallory', 'trudy', 'oskar', 'vera', 'anna', 'ben', 'greta'].map((name) => [name, tellPerson(name)]), request.to ?? 'anna'),
+    code: input(w.code, request.code ?? 'roses', { maxlength: 20, dir: 'ltr' }),
+    amount: input(w.amount, request.amount === undefined ? '1000' : String(request.amount / 100), { inputmode: 'text', dir: 'ltr', class: 'amount' }),
+    express: express.root,
+  };
+  const same = tick(w.same, request.same);
+  const row = element('div', { class: 'row' }, who, action, Object.values(fields), same.root,
+    element('button', { type: 'button', class: 'remove', 'aria-label': w.remove, onclick: () => { row.remove(); changed(); } }, '×'));
+  const fit = () => { for (const [name, field] of Object.entries(fields)) field.hidden = !FIELDS[action.value].includes(name); };
+  row.addEventListener('input', () => { fit(); changed(); });
+  row.read = () => {
+    const values = { to: fields.to.value, code: fields.code.value, amount: centsOf(fields.amount.value), express: express.box.checked || undefined };
+    return { same: same.box.checked, request: { who: who.value, do: action.value, ...Object.fromEntries(FIELDS[action.value].map((name) => [name, values[name]])) } };
+  };
+  fit();
+  return row;
+}
+
+function stepsOf(rows) {
+  const groups = [];
+  for (const { same, request } of rows) {
+    if (same && groups.length > 0) groups.at(-1).push(request);
+    else groups.push([request]);
+  }
+  return groups.map((group) => (group.length > 1 ? { together: group } : group[0]));
+}
+
+// "12.5" is 1250 cents. What is no number goes to the bank as it is: that may be the trick.
+function centsOf(text) {
+  const euros = Number(text);
+  return text.trim() === '' || Number.isNaN(euros) || !Number.isFinite(euros) ? text : Number((euros * 100).toFixed(6));
+}
+
+function save(text) {
+  const address = URL.createObjectURL(new Blob([`${text}\n`], { type: 'application/json' }));
+  element('a', { href: address, download: 'my-heist.json' }).click();
+  setTimeout(() => URL.revokeObjectURL(address), 1000);
+}
+
+return { createOwn };
+})();
+const module0 = (() => {
+// Puts the page together: the log chooses a chapter, the stage plays it. #night-1-robbery opens one, #night-1-robbery/play starts it.
+const { tellWhy } = module1;
+const { element } = module4;
+const { createOwn } = module5;
+const { codeOf, createStage, stampOf } = module9;
+const { words } = module11;
+
+const { chapters, wallets, own } = JSON.parse(document.getElementById('data').textContent);
+const stageRoot = document.getElementById('stage');
+const stage = createStage(stageRoot);
+
+function open(hash) {
+  const [tag, start] = hash.replace('#', '').split('/');
+  const wanted = chapters.find((each) => each.tag === tag);
+  const chapter = wanted ?? chapters.find(({ kind }) => kind === 'robbery') ?? chapters.findLast(({ kind }) => kind === 'quiet') ?? chapters[0];
+  for (const link of document.querySelectorAll('.log a')) {
+    if (link.hash === `#${chapter.tag}`) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+  }
+  const shown = stage.show({
+    head: headOf(chapter),
+    acts: chapter.acts,
+    wallet: wallets[chapter.wallet],
+    playLabel: words.play[chapter.kind] ?? words.play.opening,
+    stampFor: (result, act) => stampFor(chapter, result, act),
+    after: (result) => afterwards(chapter, result),
+  });
+  if (start === 'play') shown.start();
+  return Boolean(wanted);
+}
+
+function headOf({ kind, tag, time, author, title, note }) {
+  return [
+    element('p', { class: 'meta' }, `${words.time(time)} · ${words.authors[author]} · `, element('code', { dir: 'ltr' }, tag)),
+    element('h2', {}, title),
+    note && element('blockquote', {}, note),
+  ].filter(Boolean);
+}
+
+function stampFor({ kind, why }, result, act) {
+  if (kind === 'refused') return { text: `${words.refused}. ${tellWhy(why)}`, kind: 'gone' };
+  return result ? stampOf(result, act.honest) : { text: words.stamp.nothing, kind: 'calm' };
+}
+
+// After a robbery the morning comes: what the gang had brought, the lines of the repair, and the way to try them.
+function afterwards(chapter, { scenes } = {}) {
+  if (chapter.kind !== 'robbery') return chapter.diff ? [codeOf(words.codeTitle[chapter.kind], chapter.diff)] : [];
+  const brought = scenes.flatMap(({ requests }) => requests).filter((request) => request.do === 'deposit').reduce((sum, { amount }) => sum + amount, 0);
+  const lock = chapters.find(({ kind, night }) => kind === 'lock' && night === chapter.night);
+  return [
+    brought > 0 && element('p', {}, words.brought(words.money(brought))),
+    lock && codeOf(words.repairTitle(lock.diff.filter(({ mark }) => mark === '+').length), lock.diff),
+    lock && element('a', { class: 'next', href: `#${lock.tag}/play` }, words.repairPlay),
+  ].filter(Boolean);
+}
+
+addEventListener('hashchange', () => {
+  if (open(location.hash) && stageRoot.getBoundingClientRect().top < 0) stageRoot.scrollIntoView({ block: 'start' });
+});
+// On a phone the log is below the stage: a tap there has to bring the stage back into view.
+document.querySelector('.log').addEventListener('click', (event) => {
+  if (event.target.closest('a') && matchMedia('(max-width: 900px)').matches) setTimeout(() => stageRoot.scrollIntoView({ block: 'start' }));
+});
+open(location.hash);
+createOwn(document.getElementById('own'), wallets[chapters.at(-1).wallet], own);
+
+return {  };
+})();
+</script>
+</body>
+</html>

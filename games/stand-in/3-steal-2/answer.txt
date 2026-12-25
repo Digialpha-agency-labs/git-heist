@@ -1,0 +1,33 @@
+{
+ "file": "heists/03.json",
+ "title": "Trudy stands at two counters at once.",
+ "note": "The same thousand euros, asked for twice at the same moment.",
+ "steps": [
+  {
+   "who": "trudy",
+   "do": "deposit",
+   "amount": 101000
+  },
+  {
+   "together": [
+    {
+     "who": "trudy",
+     "do": "withdraw",
+     "amount": 100000,
+     "express": true
+    },
+    {
+     "who": "trudy",
+     "do": "withdraw",
+     "amount": 100000
+    }
+   ],
+   "turns": "AB"
+  },
+  {
+   "who": "trudy",
+   "do": "withdraw",
+   "amount": 1000
+  }
+ ]
+}

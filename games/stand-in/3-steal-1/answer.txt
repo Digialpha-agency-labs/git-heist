@@ -1,0 +1,18 @@
+{
+ "file": "heists/03.json",
+ "title": "Mallory brings the minus sign again, this time by express.",
+ "note": "A new counter, perhaps an old mistake.",
+ "steps": [
+  {
+   "who": "mallory",
+   "do": "withdraw",
+   "amount": -100000,
+   "express": true
+  },
+  {
+   "who": "mallory",
+   "do": "withdraw",
+   "amount": 100000
+  }
+ ]
+}

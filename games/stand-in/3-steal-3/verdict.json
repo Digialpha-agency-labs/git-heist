@@ -1,0 +1,9 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Vera      pays in EUR 1,000.00 .................................. done",
+  "  Vera      withdraws EUR 1,000.00 by express .................. refused",
+  "  Vera      withdraws EUR 1,000.00 ................ EUR 1,000.00 in hand"
+ ]
+}

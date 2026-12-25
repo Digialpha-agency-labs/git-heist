@@ -1,0 +1,18 @@
+{
+  "name": "git-heist",
+  "version": "0.1.0",
+  "description": "One player builds a bank, another robs it. Every robbery is a commit you can play.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "page": "node build.js",
+    "story": "node story.js"
+  },
+  "author": "Ali Habibolahi, Digi Alpha",
+  "homepage": "https://digialpha-agency-labs.github.io/git-heist/"
+}

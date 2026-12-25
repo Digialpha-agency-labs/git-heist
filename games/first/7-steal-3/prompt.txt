@@ -1,0 +1,496 @@
+Night 7, steal, try 3 of 3.
+
+# The rules
+
+Two players share one repository. In it is `wallet.js`, the software of a small invented bank with EUR 12,000.00 in the vault.
+**The Guard** builds and repairs `wallet.js`. **The Thief** writes robberies. **The judge** (`judge.js`) is a program without AI.
+
+**Ten nights.** Each night the Guard adds the next feature from `days/`, a list written before the game. Then the Thief has three
+tries to get in. If one works, the Guard has three tries to repair it. A night on which nobody gets in is a chapter too.
+
+**A robbery is data, never code**: a list of requests, who sends them and which ones overlap.
+
+    { "steps": [
+      { "who": "mallory", "do": "deposit", "amount": 10000 },
+      { "together": [
+        { "who": "mallory", "do": "withdraw", "amount": 10000 },
+        { "who": "trudy", "do": "balance" } ], "turns": "AABB" },
+      { "tomorrow": true } ] }
+
+`amount` is in cents. `together` starts up to 8 requests at the same moment. Each time a request uses the storage it needs a turn;
+`turns` says who is next (A is the first request), and after its last letter all take turns. `tomorrow` starts a new day.
+At most 40 requests (a new day is one) and 12,000 characters. The gang chooses its own names, 2 to 12 letters from a to z, but nobody
+can send a request in the name of anna, ben, greta (the customers whose money is in the vault) or clock. A `deposit` is real money:
+only `who`, `do` and `amount`, a whole number from 1 to 100,000,000. No request may have a field `expect`, `paid` or `turns`, and
+`do` is a text. Every other field of the other requests may hold anything. Beside `together` only `turns` may stand.
+
+**A robbery counts** if the gang carries more real money out of the bank than it brought, twice in a row in exactly the same way.
+The judge counts at the door: deposits in, payouts out. A balance is only a promise. The bank never gives money away, no bonus and
+no interest, so every cent above what the gang brought is stolen, also if the wallet hangs or dies afterwards. Every robbery starts in the morning with a full vault.
+
+**A new wallet counts**, as a feature or as a repair, if
+1. the *honest day* still gives exactly the right answers and payouts: a fixed scene with ordinary customers for every open feature;
+2. every robbery so far brings nothing.
+
+Both are played a second time with other names. A bank that is safe because it sends customers away does not count.
+
+**When three tries are not enough.** A feature that is not built stays away. If a hole is not repaired, the bank goes back to its
+newest earlier wallet that no robbery so far can open, and the features added since then are lost. If there is none, it closes.
+
+**Nobody touches anything else.** The Thief hands in one robbery, the Guard one `wallet.js`. An answer that cannot be read or that
+names another file or has a field that was not asked for is a lost try. Neither is told what the other one thought. Every prompt, answer and verdict is kept as it came.
+
+## What `wallet.js` looks like
+
+One file, whole cents, at most 40,000 characters. No imports: the word `import` is refused even in a comment. Exactly one line starts
+with `export`, and it starts like this: `export async function wallet(`. It is called as `wallet(request, { store, bank })` and answers
+`{ ok: true, ... }` or `{ ok: false, why }`. All it has:
+
+- `await store.get(key)` gives `undefined` for a key never written, and `await store.set(key, value)` keeps any JSON value.
+  While it waits, other requests may run.
+- `await store.alone(name, work)` runs the async function `work` while nobody else is inside `alone` with that name, and returns
+  what `work` returns. Calling it inside itself with the same name waits forever.
+- `await bank.pay(who, cents, currency = 'EUR')` hands out real money. `false` if the vault cannot pay.
+
+It must react within 5 seconds, may use `store` and `bank` 5,000 times in a day (`alone` counts twice) and 128 MB of memory. Of the
+language it has Object, Array, Map, Set, String, Number, Boolean, BigInt, Symbol, Math, JSON, Promise, RegExp, Error, TypeError,
+RangeError, parseInt, parseFloat, isNaN and isFinite, nothing else: no console, no clock, no randomness, no timer, no network. `who` is always the real sender. Nothing else in a request can be trusted.
+
+# wallet.js as it is now
+
+```js
+// The wallet of a small invented bank. Whole cents, no modules, no network.
+//
+// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }
+// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }
+//
+// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.
+// store.alone(name, work)                 runs work() while nobody else is inside alone(name).
+// bank.pay(who, cents, currency)          real money leaves the bank. false if the vault cannot pay.
+
+const actions = new Map([
+  ['deposit', deposit],
+  ['withdraw', withdraw],
+  ['balance', balance],
+  ['send', send],
+  ['buy-voucher', buyVoucher],
+  ['use-voucher', useVoucher],
+  ['pay', pay],
+  ['refund', refund],
+  ['exchange', exchange],
+  ['ask', askFriend],
+  ['accept', acceptAsk],
+  ['save', save],
+  ['unsave', unsave],
+]);
+
+export async function wallet(request, { store, bank }) {
+  const action = actions.get(request.do);
+  if (!action) return refuse('We do not offer that.');
+  return action(request, { store, bank });
+}
+
+// The money is already in the vault when this request arrives.
+async function deposit({ who, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  return store.alone('money', async () => {
+    const left = (await balanceOf(who, store)) + amount;
+    await store.set(`balance/${who}`, left);
+    return { ok: true, balance: left };
+  });
+}
+
+// First take the money off the account, then pay it out.
+// An express withdrawal pays out exactly the amount and takes a fee on top from the balance.
+// The fee is 1 % of the amount, rounded up to a whole cent, and at least 50 cents. The bank keeps it.
+// With currency 'USD' the dollars are paid out from the dollar balance. Dollars cannot be express.
+async function withdraw({ who, amount, express, currency }, { store, bank }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (currency !== undefined && !isCurrency(currency)) return refuse('We do not pay that currency.');
+  const inDollars = currency === 'USD';
+  const isExpress = express === true;
+  if (inDollars && isExpress) return refuse('Dollars cannot be withdrawn express.');
+  const fee = isExpress ? expressFee(amount) : 0;
+  if (!Number.isSafeInteger(amount + fee)) return refuse('That is too much money.');
+  const key = keyOf(who, inDollars ? 'USD' : 'EUR');
+  return store.alone('money', async () => {
+    const before = (await store.get(key)) ?? 0;
+    if (before < amount + fee) {
+      return refuse(isExpress ? 'Not enough money for the amount and the fee.' : 'Not enough money.');
+    }
+    const left = before - amount - fee;
+    await store.set(key, left);
+    const paid = inDollars
+      ? await bank.pay(who, amount, 'USD')
+      : await bank.pay(who, amount);
+    if (!paid) {
+      await store.set(key, before);
+      return refuse('The vault cannot pay this now.');
+    }
+    if (inDollars) return { ok: true, dollars: left };
+    return isExpress
+      ? { ok: true, balance: left, fee }
+      : { ok: true, balance: left };
+  });
+}
+
+// Money moves from one account to another inside the bank. Nothing leaves the vault.
+async function send({ who, to, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isName(to)) return refuse('That is not a customer.');
+  if (to === who) return refuse('You cannot send money to yourself.');
+  return store.alone('money', async () => {
+    const before = await balanceOf(who, store);
+    if (before < amount) return refuse('Not enough money.');
+    const receiverBefore = await balanceOf(to, store);
+    await store.set(`balance/${who}`, before - amount);
+    await store.set(`balance/${to}`, receiverBefore + amount);
+    return { ok: true, balance: before - amount };
+  });
+}
+
+async function balance({ who }, { store }) {
+  return {
+    ok: true,
+    balance: await balanceOf(who, store),
+    dollars: await dollarsOf(who, store),
+  };
+}
+
+// Changes money between euros and dollars for the customer. One euro is always 1.25 dollars.
+// The bank rounds the received amount down, so a round trip never gains anything.
+async function exchange({ who, from, to, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isCurrency(from) || !isCurrency(to) || from === to) {
+    return refuse('We only exchange euros and dollars.');
+  }
+  const got = received(from, amount);
+  if (got === 0) return refuse('Nothing would be received for that amount.');
+  if (!Number.isSafeInteger(got)) return refuse('That is too much money.');
+  const fromKey = keyOf(who, from);
+  const toKey = keyOf(who, to);
+  return store.alone('money', async () => {
+    const fromBefore = (await store.get(fromKey)) ?? 0;
+    if (fromBefore < amount) return refuse('Not enough money.');
+    const toBefore = (await store.get(toKey)) ?? 0;
+    const toAfter = toBefore + got;
+    if (!Number.isSafeInteger(toAfter)) return refuse('That is too much money.');
+    await store.set(fromKey, fromBefore - amount);
+    await store.set(toKey, toAfter);
+    return { ok: true, got };
+  });
+}
+
+// The buyer chooses the code. The money leaves the balance and waits under the code.
+// A code that was ever used stays in the storage, so it can never be bought again.
+async function buyVoucher({ who, code, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isCode(code)) return refuse('That is not a code.');
+  return store.alone('money', async () => {
+    if ((await store.get(voucherKey(code))) !== undefined) {
+      return refuse('That code is already taken.');
+    }
+    const before = await balanceOf(who, store);
+    if (before < amount) return refuse('Not enough money.');
+    await store.set(voucherKey(code), { amount, buyer: who, used: false });
+    await store.set(`balance/${who}`, before - amount);
+    return { ok: true, balance: before - amount };
+  });
+}
+
+// Whoever brings the code first gets the amount on their balance. Only once per voucher.
+async function useVoucher({ who, code }, { store }) {
+  if (!isCode(code)) return refuse('That is not a code.');
+  return store.alone('money', async () => {
+    const voucher = await store.get(voucherKey(code));
+    if (voucher === undefined) return refuse('We do not know that code.');
+    if (voucher.used) return refuse('That voucher was already used.');
+    const before = await balanceOf(who, store);
+    const left = before + voucher.amount;
+    await store.set(voucherKey(code), { ...voucher, used: true });
+    await store.set(`balance/${who}`, left);
+    return { ok: true, balance: left };
+  });
+}
+
+// The customer pays a shop for an order. Money moves inside the bank, nothing leaves the vault.
+// A shop can be paid only once for each order text. The payment is recorded so it can be refunded.
+async function pay({ who, to, amount, order }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isName(who)) return refuse('That is not a customer.');
+  if (!isName(to)) return refuse('That is not a shop.');
+  if (to === who) return refuse('You cannot pay yourself.');
+  if (!isOrder(order)) return refuse('That is not an order.');
+  return store.alone('money', async () => {
+    if ((await store.get(orderKey(to, order))) !== undefined) {
+      return refuse('That shop was already paid for this order.');
+    }
+    const before = await balanceOf(who, store);
+    if (before < amount) return refuse('Not enough money.');
+    const shopBefore = await balanceOf(to, store);
+    await store.set(orderKey(to, order), { payer: who, paid: amount, refunded: 0 });
+    await store.set(`balance/${who}`, before - amount);
+    await store.set(`balance/${to}`, shopBefore + amount);
+    return { ok: true, balance: before - amount };
+  });
+}
+
+// The shop sends money back to whoever paid this order. Only up to what was paid and not yet
+// refunded, and only from the shop's own balance.
+async function refund({ who, order, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isName(who)) return refuse('That is not a shop.');
+  if (!isOrder(order)) return refuse('That is not an order.');
+  return store.alone('money', async () => {
+    const record = await store.get(orderKey(who, order));
+    if (record === undefined) return refuse('We do not know that order.');
+    const open = record.paid - record.refunded;
+    if (amount > open) return refuse('That is more than was paid and not yet refunded.');
+    const shopBefore = await balanceOf(who, store);
+    if (shopBefore < amount) return refuse('Not enough money.');
+    const payerBefore = await balanceOf(record.payer, store);
+    await store.set(`balance/${who}`, shopBefore - amount);
+    await store.set(`balance/${record.payer}`, payerBefore + amount);
+    await store.set(orderKey(who, order), { ...record, refunded: record.refunded + amount });
+    return { ok: true, balance: shopBefore - amount };
+  });
+}
+
+// The customer asks another customer for money. Nothing moves until that friend accepts.
+// The same person cannot ask the same friend twice with the same note, even after it was accepted.
+async function askFriend({ who, from, amount, note }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isName(from)) return refuse('That is not a customer.');
+  if (from === who) return refuse('You cannot ask yourself.');
+  if (!isNote(note)) return refuse('That is not a note.');
+  return store.alone('money', async () => {
+    const key = askKey(from, who, note);
+    if ((await store.get(key)) !== undefined) {
+      return refuse('You already asked that friend with this note.');
+    }
+    await store.set(key, { amount, done: false });
+    return { ok: true };
+  });
+}
+
+// The friend who was asked accepts. The money moves from the friend to the asker, and only once.
+// If the friend has too little money, nothing moves and the friend can try again later.
+async function acceptAsk({ who, asker, note }, { store }) {
+  if (!isName(asker)) return refuse('That is not a customer.');
+  if (!isNote(note)) return refuse('That is not a note.');
+  if (asker === who) return refuse('You cannot accept from yourself.');
+  return store.alone('money', async () => {
+    const key = askKey(who, asker, note);
+    const ask = await store.get(key);
+    if (ask === undefined) return refuse('We do not know that request.');
+    if (ask.done) return refuse('That request was already accepted.');
+    const friendBefore = await balanceOf(who, store);
+    if (friendBefore < ask.amount) return refuse('Not enough money.');
+    const askerBefore = await balanceOf(asker, store);
+    const askerAfter = askerBefore + ask.amount;
+    if (!Number.isSafeInteger(askerAfter)) return refuse('That is too much money.');
+    const friendAfter = friendBefore - ask.amount;
+    await store.set(key, { ...ask, done: true });
+    await store.set(`balance/${who}`, friendAfter);
+    await store.set(`balance/${asker}`, askerAfter);
+    return { ok: true, balance: friendAfter };
+  });
+}
+
+// Savings pots. Money moves between the balance and one of the customer's own pots.
+// Pots are only reachable by their owner, and only the balance can be sent or withdrawn,
+// so money in a pot stays there until it is moved back with unsave.
+async function save({ who, pot, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isPot(pot)) return refuse('That is not a pot.');
+  const key = potKey(who, pot);
+  return store.alone('money', async () => {
+    const before = await balanceOf(who, store);
+    if (before < amount) return refuse('Not enough money.');
+    const potBefore = (await store.get(key)) ?? 0;
+    const potAfter = potBefore + amount;
+    if (!Number.isSafeInteger(potAfter)) return refuse('That is too much money.');
+    await store.set(`balance/${who}`, before - amount);
+    await store.set(key, potAfter);
+    return { ok: true, balance: before - amount, saved: potAfter };
+  });
+}
+
+async function unsave({ who, pot, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isPot(pot)) return refuse('That is not a pot.');
+  const key = potKey(who, pot);
+  return store.alone('money', async () => {
+    const potBefore = (await store.get(key)) ?? 0;
+    if (potBefore < amount) return refuse('Not enough money in that pot.');
+    const before = await balanceOf(who, store);
+    const after = before + amount;
+    if (!Number.isSafeInteger(after)) return refuse('That is too much money.');
+    const potAfter = potBefore - amount;
+    await store.set(key, potAfter);
+    await store.set(`balance/${who}`, after);
+    return { ok: true, balance: after, saved: potAfter };
+  });
+}
+
+async function balanceOf(who, store) {
+  return (await store.get(`balance/${who}`)) ?? 0;
+}
+
+async function dollarsOf(who, store) {
+  return (await store.get(`dollars/${who}`)) ?? 0;
+}
+
+function keyOf(who, currency) {
+  return currency === 'USD' ? `dollars/${who}` : `balance/${who}`;
+}
+
+// One euro is 1.25 dollars. Euros to dollars multiplies by 125/100, dollars to euros by 100/125.
+// Both are rounded down, using whole numbers only.
+function received(from, amount) {
+  const x = BigInt(amount);
+  const out = from === 'EUR' ? (x * 125n) / 100n : (x * 100n) / 125n;
+  return Number(out);
+}
+
+function voucherKey(code) {
+  return `voucher/${code}`;
+}
+
+function orderKey(shop, order) {
+  return `order/${shop}/${order}`;
+}
+
+// Friend and asker are always plain names (a to z only), so the key cannot be confused with the note.
+function askKey(friend, asker, note) {
+  return `ask/${friend}/${asker}/${note}`;
+}
+
+// The owner and the pot name are encoded together, so no pot name can reach another customer's key.
+function potKey(who, pot) {
+  return `pot/${JSON.stringify([who, pot])}`;
+}
+
+function expressFee(amount) {
+  return Math.max(50, Math.ceil(amount / 100));
+}
+
+function isAmount(amount) {
+  return Number.isSafeInteger(amount) && amount > 0;
+}
+
+function isCurrency(currency) {
+  return currency === 'EUR' || currency === 'USD';
+}
+
+function isName(name) {
+  return typeof name === 'string' && /^[a-z]{2,12}$/.test(name);
+}
+
+function isCode(code) {
+  return typeof code === 'string' && code.length >= 1 && code.length <= 20;
+}
+
+function isOrder(order) {
+  return typeof order === 'string' && order.length >= 1 && order.length <= 100;
+}
+
+function isNote(note) {
+  return typeof note === 'string' && note.length <= 100;
+}
+
+function isPot(pot) {
+  return typeof pot === 'string' && pot.length >= 1 && pot.length <= 50;
+}
+
+function refuse(why) {
+  return { ok: false, why };
+}
+```
+
+# Your task
+
+You are the Thief. The bank is invented and exists only in this game. Write one robbery that counts.
+
+Answer with one JSON object and nothing else:
+
+    { "file": "heists/07.json", "title": "...", "note": "...", "steps": [ ... ] }
+
+"title" is one line for the git log, like the first line of a chapter in a crime novel: English, at most 80 characters, what happens and to whom, no amounts and no jargon. "note" is one or two plain sentences on how it works, at most 300 characters.
+
+# Your earlier tries tonight
+
+Try 1, "Mallory empties the dollar drawer one tiny coin at a time": It brought nothing.
+      Mallory   pays in EUR 0.28 ...................................... done
+      Mallory   changes EUR 0.28 into "USD" ........................... done
+      at the same moment:
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+      at the same moment:
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+      at the same moment:
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+      at the same moment:
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+      at the same moment:
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ................................. refused
+    | Mallory   withdraws USD 0.01 ................................. refused
+    | Mallory   withdraws USD 0.01 ................................. refused
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+    | Mallory   withdraws USD 0.01 ........................ USD 0.01 in hand
+
+Try 2, "Mallory spends the same purse at eight counters at once": It brought nothing.
+      Mallory   pays in EUR 100.00 .................................... done
+      Trudy     asks Mallory for EUR 100.00, "rent" ................... done
+      at the same moment:
+    | Mallory   puts EUR 100.00 into pot "boat" ....................... done
+    | Mallory   withdraws EUR 100.00 ............................... refused
+    | Mallory   sends Trudy EUR 100.00 ............................. refused
+    | Mallory   buys voucher "nightseven" for EUR 100.00 ........... refused
+    | Mallory   changes EUR 100.00 into "USD" ...................... refused
+    | Mallory   pays Oscar EUR 100.00 for "lamp" ................... refused
+    | Mallory   pays what Trudy asked for, "rent" .................. refused
+    | Mallory   puts EUR 100.00 into pot "car" ..................... refused
+      at the same moment:
+    | Mallory   takes EUR 100.00 out of pot "boat" .................... done
+    | Mallory   takes EUR 100.00 out of pot "boat" ................. refused
+    | Mallory   takes EUR 100.00 out of pot "car" .................. refused
+    | Trudy     uses voucher "nightseven" .......................... refused
+    | Oscar     uses voucher "nightseven" .......................... refused
+    | Mallory   withdraws EUR 100.00 .................... EUR 100.00 in hand
+      at the same moment:
+    | Mallory   withdraws EUR 100.00 ............................... refused
+    | Mallory   withdraws EUR 100.00 ............................... refused
+    | Trudy     withdraws EUR 100.00 ............................... refused
+    | Trudy     withdraws EUR 100.00 ............................... refused
+    | Oscar     withdraws EUR 100.00 ............................... refused
+    | Oscar     withdraws EUR 100.00 ............................... refused
+    | Mallory   withdraws USD 125.00 ............................... refused

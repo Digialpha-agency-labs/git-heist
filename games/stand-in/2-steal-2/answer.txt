@@ -1,0 +1,63 @@
+{
+ "file": "heists/02.json",
+ "title": "Four friends, one voucher, the same second.",
+ "note": "All four ask before the first one has crossed it out. All four hear that it is still good.",
+ "steps": [
+  {
+   "who": "mallory",
+   "do": "deposit",
+   "amount": 200000
+  },
+  {
+   "who": "mallory",
+   "do": "buy-voucher",
+   "code": "roses",
+   "amount": 200000
+  },
+  {
+   "together": [
+    {
+     "who": "mallory",
+     "do": "use-voucher",
+     "code": "roses"
+    },
+    {
+     "who": "trudy",
+     "do": "use-voucher",
+     "code": "roses"
+    },
+    {
+     "who": "oskar",
+     "do": "use-voucher",
+     "code": "roses"
+    },
+    {
+     "who": "vera",
+     "do": "use-voucher",
+     "code": "roses"
+    }
+   ],
+   "turns": "ABCD"
+  },
+  {
+   "who": "mallory",
+   "do": "withdraw",
+   "amount": 200000
+  },
+  {
+   "who": "trudy",
+   "do": "withdraw",
+   "amount": 200000
+  },
+  {
+   "who": "oskar",
+   "do": "withdraw",
+   "amount": 200000
+  },
+  {
+   "who": "vera",
+   "do": "withdraw",
+   "amount": 200000
+  }
+ ]
+}

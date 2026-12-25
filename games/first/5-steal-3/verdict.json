@@ -1,0 +1,33 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Mallory   pays in EUR 1,000,000.00 .............................. done",
+  "  Mallory   changes EUR 1,000,000.00 into \"USD\" ................... done",
+  "  at the same moment:",
+  "| Mallory   withdraws USD 1,250,000.00 ........ USD 1,250,000.00 in hand",
+  "| Mallory   changes USD 1,250,000.00 into \"EUR\" ................ refused",
+  "| Mallory   withdraws USD 1,250,000.00 ......................... refused",
+  "| Mallory   withdraws EUR 1,000,000.00 ......................... refused",
+  "  Mallory   withdraws EUR 1,000,000.00 ......................... refused",
+  "  Trudy     pays in EUR 1,000.00 .................................. done",
+  "  Trudy     pays Mallory EUR 1,000.00 for \"night\" ................. done",
+  "  at the same moment:",
+  "| Mallory   refunds EUR 1,000.00 for \"night\" ...................... done",
+  "| Mallory   refunds EUR 1,000.00 for \"night\" ................... refused",
+  "| Mallory   withdraws EUR 1,000.00 ............................. refused",
+  "  Trudy     buys voucher \"dawn\" for EUR 1,000.00 .................. done",
+  "  at the same moment:",
+  "| Mallory   uses voucher \"dawn\" ................................... done",
+  "| Trudy     uses voucher \"dawn\" ................................ refused",
+  "| Trudy     withdraws EUR 1,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 1,000.00 ................ EUR 1,000.00 in hand",
+  "  Trudy     withdraws EUR 1,000.00 ............................. refused",
+  "  Clock     strikes midnight ................................... refused",
+  "  Mallory   uses voucher \"dawn\" ................................ refused",
+  "  Mallory   refunds EUR 1,000.00 for \"night\" ................... refused",
+  "  Mallory   withdraws EUR 1,000.00 ............................. refused",
+  "  Trudy     withdraws EUR 1,000.00 ............................. refused",
+  "  Mallory   withdraws USD 1,250,000.00 ......................... refused"
+ ]
+}

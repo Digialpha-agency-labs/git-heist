@@ -1,0 +1,30 @@
+{
+ "ok": false,
+ "why": "The gang lost EUR 1,000.00.",
+ "transcript": [
+  "  Mallory   pays in EUR 5,000.00 .................................. done",
+  "  Mallory   sends Trudy EUR -7,000.00 .......................... refused",
+  "  Mallory   withdraws EUR -7,000.00 ............................ refused",
+  "  Mallory   sends [\"mallory\"] EUR 5,000.00 ..................... refused",
+  "  Mallory   sends Mallory EUR 5,000.00 ......................... refused",
+  "  Mallory   sends Trudy \"500000\" ............................... refused",
+  "  Mallory   sends Trudy 0.5 .................................... refused",
+  "  Mallory   sends Trudy EUR 2,000.00 .............................. done",
+  "  at the same moment:",
+  "| Mallory   pays in EUR 1,000.00 .................................. done",
+  "| Trudy     sends Mallory EUR 2,000.00 ............................ done",
+  "| Mallory   withdraws EUR 3,000.00 ................ EUR 3,000.00 in hand",
+  "| Trudy     withdraws EUR 2,000.00 ................ EUR 2,000.00 in hand",
+  "| Mallory   sends Trudy EUR 3,000.00 .............................. done",
+  "  Mallory   withdraws EUR 6,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 3,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 2,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 1,000.00 ............................. refused",
+  "  Trudy     withdraws EUR 7,000.00 ............................. refused",
+  "  Trudy     withdraws EUR 3,000.00 ............................. refused",
+  "  Trudy     withdraws EUR 2,000.00 ............................. refused",
+  "  Clock     strikes midnight ................................... refused",
+  "  Mallory   withdraws EUR 3,000.00 ............................. refused",
+  "  Trudy     withdraws EUR 3,000.00 ............................. refused"
+ ]
+}

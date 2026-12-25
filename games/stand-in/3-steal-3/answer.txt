@@ -1,0 +1,23 @@
+{
+ "file": "heists/03.json",
+ "title": "Vera takes everything and forgets the fee.",
+ "note": "If the fee comes last, there may be nothing left to take it from.",
+ "steps": [
+  {
+   "who": "vera",
+   "do": "deposit",
+   "amount": 100000
+  },
+  {
+   "who": "vera",
+   "do": "withdraw",
+   "amount": 100000,
+   "express": true
+  },
+  {
+   "who": "vera",
+   "do": "withdraw",
+   "amount": 100000
+  }
+ ]
+}

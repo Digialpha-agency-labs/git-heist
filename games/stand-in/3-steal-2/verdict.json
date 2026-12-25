@@ -1,0 +1,11 @@
+{
+ "ok": false,
+ "why": "The gang lost EUR 10.00.",
+ "transcript": [
+  "  Trudy     pays in EUR 1,010.00 .................................. done",
+  "  at the same moment:",
+  "| Trudy     withdraws EUR 1,000.00 by express ..... EUR 1,000.00 in hand",
+  "| Trudy     withdraws EUR 1,000.00 ............................. refused",
+  "  Trudy     withdraws EUR 10.00 ................................ refused"
+ ]
+}

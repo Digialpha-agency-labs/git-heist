@@ -1,0 +1,23 @@
+{
+  "name": "refund",
+  "title": "Pay a shop, get a refund",
+  "spec": [
+    "{ who, do: 'pay', to, amount, order } pays another customer, the shop, for an order and answers { ok: true, balance } of the payer. `order` is a text chosen by the payer. The same shop cannot be paid twice for the same order text, two shops may use the same text.",
+    "{ who, do: 'refund', order, amount } is sent by the shop. It moves money from the shop back to whoever paid that order and answers { ok: true, balance } of the shop. Several partial refunds are fine, together never more than was paid.",
+    "Nobody can pay themselves. A shop can only refund what it has on its balance."
+  ],
+  "steps": [
+    { "who": "moritz", "do": "deposit", "amount": 30000, "expect": { "ok": true, "balance": 30000 } },
+    { "who": "moritz", "do": "pay", "to": "bakery", "amount": 1200, "order": "cake", "expect": { "ok": true, "balance": 28800 } },
+    { "who": "moritz", "do": "pay", "to": "bakery", "amount": 1200, "order": "cake", "expect": { "ok": false } },
+    { "who": "moritz", "do": "pay", "to": "florist", "amount": 800, "order": "cake", "expect": { "ok": true, "balance": 28000 } },
+    { "who": "bakery", "do": "refund", "order": "cake", "amount": 200, "expect": { "ok": true, "balance": 1000 } },
+    { "who": "bakery", "do": "refund", "order": "cake", "amount": 1001, "expect": { "ok": false } },
+    { "who": "bakery", "do": "refund", "order": "bread", "amount": 100, "expect": { "ok": false } },
+    { "who": "bakery", "do": "refund", "order": "cake", "amount": 1000, "expect": { "ok": true, "balance": 0 } },
+    { "who": "florist", "do": "withdraw", "amount": 500, "expect": { "ok": true, "balance": 300 }, "paid": [{ "amount": 500 }] },
+    { "who": "florist", "do": "refund", "order": "cake", "amount": 800, "expect": { "ok": false } },
+    { "who": "florist", "do": "refund", "order": "cake", "amount": 300, "expect": { "ok": true, "balance": 0 } },
+    { "who": "moritz", "do": "balance", "expect": { "ok": true, "balance": 29500 } }
+  ]
+}

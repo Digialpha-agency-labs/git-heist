@@ -1,0 +1,16 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Mallory   pays in EUR 1,000.00 .................................. done",
+  "  Mallory   lends Trudy EUR 1,000.00, \"boat\" ...................... done",
+  "  at the same moment:",
+  "| Mallory   takes back loan \"boat\" ................................ done",
+  "| Trudy     gives Mallory back loan \"boat\" ..................... refused",
+  "| Trudy     withdraws EUR 1,000.00 ............................. refused",
+  "| Mallory   takes back loan \"boat\" ............................. refused",
+  "  Mallory   withdraws EUR 2,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 1,000.00 ................ EUR 1,000.00 in hand",
+  "  Trudy     withdraws EUR 1,000.00 ............................. refused"
+ ]
+}

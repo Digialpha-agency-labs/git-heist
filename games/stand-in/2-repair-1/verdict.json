@@ -1,0 +1,21 @@
+{
+ "ok": false,
+ "why": "rosa was sent away.",
+ "complaint": {
+  "number": 21,
+  "request": {
+   "who": "rosa",
+   "do": "use-voucher",
+   "code": "birthday"
+  },
+  "answer": {
+   "ok": false,
+   "why": "This voucher is not valid."
+  },
+  "expect": {
+   "ok": true,
+   "balance": 2000
+  },
+  "why": "rosa was sent away."
+ }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "lend",
+  "title": "Lend money, take it back",
+  "spec": [
+    "{ who, do: 'lend', to, amount, id } moves money to another customer at once and answers { ok: true, balance } of the lender. `id` is a text, new for every loan of that lender.",
+    "{ who, do: 'take-back', id } is sent by the lender. It moves the whole loan back at once if the borrower still has that much on the balance, and answers { ok: true, balance } of the lender. Otherwise it is refused and can be tried again.",
+    "{ who, do: 'give-back', lender, id } is sent by the borrower and moves the whole loan back. It answers { ok: true, balance } of the borrower.",
+    "A loan comes back once."
+  ],
+  "steps": [
+    { "who": "kaspar", "do": "deposit", "amount": 10000, "expect": { "ok": true, "balance": 10000 } },
+    { "who": "kaspar", "do": "lend", "to": "juno", "amount": 3000, "id": "tent", "expect": { "ok": true, "balance": 7000 } },
+    { "who": "kaspar", "do": "lend", "to": "juno", "amount": 3000, "id": "tent", "expect": { "ok": false } },
+    { "who": "juno", "do": "take-back", "id": "tent", "expect": { "ok": false } },
+    { "who": "juno", "do": "withdraw", "amount": 1000, "expect": { "ok": true, "balance": 2000 }, "paid": [{ "amount": 1000 }] },
+    { "who": "kaspar", "do": "take-back", "id": "tent", "expect": { "ok": false } },
+    { "who": "juno", "do": "deposit", "amount": 1500, "expect": { "ok": true, "balance": 3500 } },
+    { "who": "kaspar", "do": "take-back", "id": "tent", "expect": { "ok": true, "balance": 10000 } },
+    { "who": "juno", "do": "give-back", "lender": "kaspar", "id": "tent", "expect": { "ok": false } },
+    { "who": "kaspar", "do": "lend", "to": "juno", "amount": 200, "id": "book", "expect": { "ok": true, "balance": 9800 } },
+    { "who": "juno", "do": "give-back", "lender": "kaspar", "id": "book", "expect": { "ok": true, "balance": 500 } },
+    { "who": "kaspar", "do": "take-back", "id": "book", "expect": { "ok": false } },
+    { "who": "kaspar", "do": "balance", "expect": { "ok": true, "balance": 10000 } }
+  ]
+}

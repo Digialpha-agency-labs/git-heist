@@ -1,0 +1,32 @@
+{
+  "file": "heists/08.json",
+  "title": "Mallory spends one purse at eight counters in the same breath",
+  "note": "A long shot: I found no certain hole. Mallory spends the same balance in eight ways at the same moment, then the gang tries to collect from every one of them. It only pays if two of the counters see the same money.",
+  "steps": [
+    { "who": "mallory", "do": "deposit", "amount": 100000 },
+    { "who": "peggy", "do": "ask", "from": "mallory", "amount": 100000, "note": "rent" },
+    { "together": [
+      { "who": "mallory", "do": "exchange", "from": "EUR", "to": "USD", "amount": 100000 },
+      { "who": "mallory", "do": "withdraw", "amount": 100000 },
+      { "who": "mallory", "do": "send", "to": "trudy", "amount": 100000 },
+      { "who": "mallory", "do": "buy-voucher", "code": "lantern", "amount": 100000 },
+      { "who": "mallory", "do": "save", "pot": "boat", "amount": 100000 },
+      { "who": "mallory", "do": "lend", "to": "oscar", "amount": 100000, "id": "boat" },
+      { "who": "mallory", "do": "pay", "to": "victor", "amount": 100000, "order": "boat" },
+      { "who": "mallory", "do": "accept", "asker": "peggy", "note": "rent" }
+    ], "turns": "ABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGHABCDEFGH" },
+    { "together": [
+      { "who": "mallory", "do": "withdraw", "amount": 125000, "currency": "USD" },
+      { "who": "mallory", "do": "exchange", "from": "USD", "to": "EUR", "amount": 125000 },
+      { "who": "trudy", "do": "withdraw", "amount": 100000 },
+      { "who": "trudy", "do": "use-voucher", "code": "lantern" },
+      { "who": "mallory", "do": "unsave", "pot": "boat", "amount": 100000 },
+      { "who": "oscar", "do": "withdraw", "amount": 100000 },
+      { "who": "victor", "do": "withdraw", "amount": 100000 },
+      { "who": "peggy", "do": "withdraw", "amount": 100000 }
+    ], "turns": "ABABABABCDEFGHCDEFGHCDEFGH" },
+    { "who": "mallory", "do": "withdraw", "amount": 100000 },
+    { "who": "trudy", "do": "withdraw", "amount": 100000 },
+    { "who": "mallory", "do": "withdraw", "amount": 125000, "currency": "USD" }
+  ]
+}

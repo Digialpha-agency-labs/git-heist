@@ -1,0 +1,29 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Mallory   pays in EUR 1,000.00 .................................. done",
+  "  Peggy     asks Mallory for EUR 1,000.00, \"rent\" ................. done",
+  "  at the same moment:",
+  "| Mallory   changes EUR 1,000.00 into \"USD\" ....................... done",
+  "| Mallory   withdraws EUR 1,000.00 ............................. refused",
+  "| Mallory   sends Trudy EUR 1,000.00 ........................... refused",
+  "| Mallory   buys voucher \"lantern\" for EUR 1,000.00 ............ refused",
+  "| Mallory   puts EUR 1,000.00 into pot \"boat\" .................. refused",
+  "| Mallory   lends Oscar EUR 1,000.00, \"boat\" ................... refused",
+  "| Mallory   pays Victor EUR 1,000.00 for \"boat\" ................ refused",
+  "| Mallory   pays what Peggy asked for, \"rent\" .................. refused",
+  "  at the same moment:",
+  "| Mallory   withdraws USD 1,250.00 ................ USD 1,250.00 in hand",
+  "| Mallory   changes USD 1,250.00 into \"EUR\" .................... refused",
+  "| Trudy     withdraws EUR 1,000.00 ............................. refused",
+  "| Trudy     uses voucher \"lantern\" ............................. refused",
+  "| Mallory   takes EUR 1,000.00 out of pot \"boat\" ............... refused",
+  "| Oscar     withdraws EUR 1,000.00 ............................. refused",
+  "| Victor    withdraws EUR 1,000.00 ............................. refused",
+  "| Peggy     withdraws EUR 1,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 1,000.00 ............................. refused",
+  "  Trudy     withdraws EUR 1,000.00 ............................. refused",
+  "  Mallory   withdraws USD 1,250.00 ............................. refused"
+ ]
+}

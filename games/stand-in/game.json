@@ -1,0 +1,13 @@
+{
+  "nights": 3,
+  "date": "2026-12-01",
+  "script": true,
+  "thief": {
+    "name": "node $ARENA/stand-in.js",
+    "command": "node $ARENA/stand-in.js"
+  },
+  "guard": {
+    "name": "node $ARENA/stand-in.js",
+    "command": "node $ARENA/stand-in.js"
+  }
+}

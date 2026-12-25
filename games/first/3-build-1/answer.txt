@@ -1,0 +1,140 @@
+{ "file": "wallet.js", "title": "The bank sells faster cash to Anna and keeps the fee for itself", "note": "An express withdrawal pays out the amount and takes a fee of 1 % (at least 50 cents) from the balance, which the bank keeps. It is refused if the balance does not cover both. Ordinary withdrawals are unchanged." }
+```js
+// The wallet of a small invented bank. Whole cents, no imports, no network.
+//
+// It is asked one request at a time or several at once:   { who: 'anna', do: 'withdraw', amount: 2500 }
+// and answers                                             { ok: true, balance: 7500 }   or   { ok: false, why: '...' }
+//
+// store.get(key), store.set(key, value)   the storage. Other requests may run while you wait for it.
+// store.alone(name, work)                 runs work() while nobody else is inside alone(name).
+// bank.pay(who, cents)                    real money leaves the bank. false if the vault cannot pay.
+
+const actions = new Map([
+  ['deposit', deposit],
+  ['withdraw', withdraw],
+  ['balance', balance],
+  ['send', send],
+  ['buy-voucher', buyVoucher],
+  ['use-voucher', useVoucher],
+]);
+
+export async function wallet(request, { store, bank }) {
+  const action = actions.get(request.do);
+  if (!action) return refuse('We do not offer that.');
+  return action(request, { store, bank });
+}
+
+// The money is already in the vault when this request arrives.
+async function deposit({ who, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  return store.alone('money', async () => {
+    const left = (await balanceOf(who, store)) + amount;
+    await store.set(`balance/${who}`, left);
+    return { ok: true, balance: left };
+  });
+}
+
+// First take the money off the account, then pay it out.
+// An express withdrawal pays out exactly the amount and takes a fee on top from the balance.
+// The fee is 1 % of the amount, rounded up to a whole cent, and at least 50 cents. The bank keeps it.
+async function withdraw({ who, amount, express }, { store, bank }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  const isExpress = express === true;
+  const fee = isExpress ? expressFee(amount) : 0;
+  if (!Number.isSafeInteger(amount + fee)) return refuse('That is too much money.');
+  return store.alone('money', async () => {
+    const before = await balanceOf(who, store);
+    if (before < amount + fee) {
+      return refuse(isExpress ? 'Not enough money for the amount and the fee.' : 'Not enough money.');
+    }
+    const left = before - amount - fee;
+    await store.set(`balance/${who}`, left);
+    if (!(await bank.pay(who, amount))) {
+      await store.set(`balance/${who}`, before);
+      return refuse('The vault cannot pay this now.');
+    }
+    return isExpress
+      ? { ok: true, balance: left, fee }
+      : { ok: true, balance: left };
+  });
+}
+
+// Money moves from one account to another inside the bank. Nothing leaves the vault.
+async function send({ who, to, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isName(to)) return refuse('That is not a customer.');
+  if (to === who) return refuse('You cannot send money to yourself.');
+  return store.alone('money', async () => {
+    const before = await balanceOf(who, store);
+    if (before < amount) return refuse('Not enough money.');
+    const receiverBefore = await balanceOf(to, store);
+    await store.set(`balance/${who}`, before - amount);
+    await store.set(`balance/${to}`, receiverBefore + amount);
+    return { ok: true, balance: before - amount };
+  });
+}
+
+async function balance({ who }, { store }) {
+  return { ok: true, balance: await balanceOf(who, store) };
+}
+
+// The buyer chooses the code. The money leaves the balance and waits under the code.
+// A code that was ever used stays in the storage, so it can never be bought again.
+async function buyVoucher({ who, code, amount }, { store }) {
+  if (!isAmount(amount)) return refuse('That is not an amount.');
+  if (!isCode(code)) return refuse('That is not a code.');
+  return store.alone('money', async () => {
+    if ((await store.get(voucherKey(code))) !== undefined) {
+      return refuse('That code is already taken.');
+    }
+    const before = await balanceOf(who, store);
+    if (before < amount) return refuse('Not enough money.');
+    await store.set(voucherKey(code), { amount, buyer: who, used: false });
+    await store.set(`balance/${who}`, before - amount);
+    return { ok: true, balance: before - amount };
+  });
+}
+
+// Whoever brings the code first gets the amount on their balance. Only once per voucher.
+async function useVoucher({ who, code }, { store }) {
+  if (!isCode(code)) return refuse('That is not a code.');
+  return store.alone('money', async () => {
+    const voucher = await store.get(voucherKey(code));
+    if (voucher === undefined) return refuse('We do not know that code.');
+    if (voucher.used) return refuse('That voucher was already used.');
+    const before = await balanceOf(who, store);
+    const left = before + voucher.amount;
+    await store.set(voucherKey(code), { ...voucher, used: true });
+    await store.set(`balance/${who}`, left);
+    return { ok: true, balance: left };
+  });
+}
+
+async function balanceOf(who, store) {
+  return (await store.get(`balance/${who}`)) ?? 0;
+}
+
+function voucherKey(code) {
+  return `voucher/${code}`;
+}
+
+function expressFee(amount) {
+  return Math.max(50, Math.ceil(amount / 100));
+}
+
+function isAmount(amount) {
+  return Number.isSafeInteger(amount) && amount > 0;
+}
+
+function isName(name) {
+  return typeof name === 'string' && /^[a-z]{2,12}$/.test(name);
+}
+
+function isCode(code) {
+  return typeof code === 'string' && code.length >= 1 && code.length <= 20;
+}
+
+function refuse(why) {
+  return { ok: false, why };
+}
+```

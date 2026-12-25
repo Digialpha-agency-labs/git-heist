@@ -1,0 +1,26 @@
+{
+  "name": "voucher",
+  "title": "Gift vouchers",
+  "spec": [
+    "{ who, do: 'buy-voucher', code, amount } takes the money from the balance and answers { ok: true, balance }. The buyer chooses the code, a text of 1 to 20 characters. A code that was ever used before is refused.",
+    "{ who, do: 'use-voucher', code } puts the money on the balance of whoever brings the code first and answers { ok: true, balance }. A voucher can be used once. One customer may use as many different vouchers as they have.",
+    "The buyer may use the voucher too."
+  ],
+  "steps": [
+    { "who": "paula", "do": "deposit", "amount": 10000, "expect": { "ok": true, "balance": 10000 } },
+    { "who": "paula", "do": "buy-voucher", "code": "birthday", "amount": 2000, "expect": { "ok": true, "balance": 8000 } },
+    { "who": "paula", "do": "buy-voucher", "code": "christmas", "amount": 3000, "expect": { "ok": true, "balance": 5000 } },
+    { "who": "paula", "do": "buy-voucher", "code": "birthday", "amount": 100, "expect": { "ok": false } },
+    { "who": "paula", "do": "buy-voucher", "code": "yacht", "amount": 900000, "expect": { "ok": false } },
+    { "who": "rosa", "do": "use-voucher", "code": "yacht", "expect": { "ok": false } },
+    { "who": "rosa", "do": "use-voucher", "code": "birthday", "expect": { "ok": true, "balance": 2000 } },
+    { "who": "rosa", "do": "use-voucher", "code": "christmas", "expect": { "ok": true, "balance": 5000 } },
+    { "who": "paula", "do": "use-voucher", "code": "birthday", "expect": { "ok": false } },
+    { "who": "paula", "do": "buy-voucher", "code": "birthday", "amount": 100, "expect": { "ok": false } },
+    { "who": "paula", "do": "buy-voucher", "code": "self", "amount": 1, "expect": { "ok": true, "balance": 4999 } },
+    { "together": [
+      { "who": "paula", "do": "use-voucher", "code": "self", "expect": { "ok": true, "balance": 5000 } },
+      { "who": "rosa", "do": "withdraw", "amount": 5000, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 5000 }] }
+    ] }
+  ]
+}

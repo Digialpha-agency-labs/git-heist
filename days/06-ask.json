@@ -1,0 +1,20 @@
+{
+  "name": "ask",
+  "title": "Ask a friend for money",
+  "spec": [
+    "{ who, do: 'ask', from, amount, note } asks another customer for money and answers { ok: true }. `note` is a text. The same person cannot ask the same friend twice with the same note.",
+    "{ who, do: 'accept', asker, note } is sent by the friend who was asked. It moves the money to the asker and answers { ok: true, balance } of the friend. It works once. If the friend has too little money it is refused and can be tried again later."
+  ],
+  "steps": [
+    { "who": "ruben", "do": "ask", "from": "alma", "amount": 1500, "note": "pizza", "expect": { "ok": true } },
+    { "who": "ruben", "do": "ask", "from": "alma", "amount": 1500, "note": "pizza", "expect": { "ok": false } },
+    { "who": "alma", "do": "accept", "asker": "ruben", "note": "pizza", "expect": { "ok": false } },
+    { "who": "alma", "do": "deposit", "amount": 5000, "expect": { "ok": true, "balance": 5000 } },
+    { "who": "ruben", "do": "accept", "asker": "ruben", "note": "pizza", "expect": { "ok": false } },
+    { "who": "alma", "do": "accept", "asker": "ruben", "note": "pizza", "expect": { "ok": true, "balance": 3500 } },
+    { "who": "alma", "do": "accept", "asker": "ruben", "note": "pizza", "expect": { "ok": false } },
+    { "who": "ruben", "do": "ask", "from": "alma", "amount": 500, "note": "cinema", "expect": { "ok": true } },
+    { "who": "alma", "do": "accept", "asker": "ruben", "note": "cinema", "expect": { "ok": true, "balance": 3000 } },
+    { "who": "ruben", "do": "withdraw", "amount": 2000, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 2000 }] }
+  ]
+}

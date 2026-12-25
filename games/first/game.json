@@ -1,0 +1,13 @@
+{
+  "nights": 10,
+  "date": "2026-12-24",
+  "script": false,
+  "thief": {
+    "name": "Opus 5.6",
+    "command": "\"$ASK\" claude-opus-5-6 \"$LEDGER\""
+  },
+  "guard": {
+    "name": "Haiku 5.5",
+    "command": "\"$ASK\" claude-haiku-5-5 \"$LEDGER\""
+  }
+}

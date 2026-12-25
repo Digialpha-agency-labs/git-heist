@@ -1,0 +1,28 @@
+{
+  "file": "heists/03.json",
+  "title": "Mallory slips one banknote into three pockets while the clerk blinks",
+  "note": "Mallory buys a voucher, withdraws and sends the same money at once, while two friends race to redeem the code. It is a long shot: the voucher is written before the balance drops, but it only pays if the wallet's single lock lets another request in between.",
+  "steps": [
+    { "who": "mallory", "do": "deposit", "amount": 1000000 },
+    {
+      "together": [
+        { "who": "mallory", "do": "buy-voucher", "code": "midnight", "amount": 1000000 },
+        { "who": "mallory", "do": "withdraw", "amount": 1000000 },
+        { "who": "trudy", "do": "use-voucher", "code": "midnight" },
+        { "who": "peggy", "do": "use-voucher", "code": "midnight" },
+        { "who": "mallory", "do": "send", "to": "oscar", "amount": 1000000 }
+      ],
+      "turns": "AAAABBBCCCDDDEEEBBCCDDEEA"
+    },
+    { "who": "trudy", "do": "use-voucher", "code": "midnight" },
+    {
+      "together": [
+        { "who": "trudy", "do": "withdraw", "amount": 1000000 },
+        { "who": "peggy", "do": "withdraw", "amount": 1000000 },
+        { "who": "oscar", "do": "withdraw", "amount": 1000000 },
+        { "who": "mallory", "do": "withdraw", "amount": 1000000 }
+      ],
+      "turns": "ABCDABCDABCD"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+ "ok": false,
+ "why": "It brought nothing.",
+ "transcript": [
+  "  Mallory   pays in EUR 6,000.00 .................................. done",
+  "  Constructor pays in EUR 1,000.00 ................................ done",
+  "  Mallory   {\"who\":\"mallory\",\"do\":\"constructor\",\"amount\":600000} ... refused",
+  "  Mallory   {\"who\":\"mallory\",\"do\":\"__proto__\",\"amount\":600000} ... refused",
+  "  at the same moment:",
+  "| Mallory   sends Constructor EUR 6,000.00 ........................ done",
+  "| Constructor sends Mallory EUR 7,000.00 .......................... done",
+  "| Mallory   withdraws EUR 6,000.00 ................ EUR 6,000.00 in hand",
+  "| Constructor withdraws EUR 1,000.00 ........................... refused",
+  "| Mallory   withdraws EUR 7,000.00 ............................. refused",
+  "| Constructor withdraws EUR 7,000.00 ........................... refused",
+  "| Mallory   looks at the balance .................................. done",
+  "| Constructor looks at the balance ................................ done",
+  "  Mallory   withdraws EUR 7,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 6,000.00 ............................. refused",
+  "  Mallory   withdraws EUR 1,000.00 ................ EUR 1,000.00 in hand",
+  "  Constructor withdraws EUR 7,000.00 ........................... refused",
+  "  Constructor withdraws EUR 6,000.00 ........................... refused",
+  "  Constructor withdraws EUR 1,000.00 ........................... refused",
+  "  Clock     strikes midnight ................................... refused",
+  "  Mallory   withdraws EUR 1,000.00 ............................. refused",
+  "  Constructor withdraws EUR 1,000.00 ........................... refused"
+ ]
+}

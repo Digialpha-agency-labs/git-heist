@@ -1,0 +1,20 @@
+{
+  "name": "pots",
+  "title": "Savings pots",
+  "spec": [
+    "{ who, do: 'save', pot, amount } moves money from the balance into one of the customer's own pots and answers { ok: true, balance, saved } where `saved` is what is in that pot now. `pot` is a text, a new name makes a new pot.",
+    "{ who, do: 'unsave', pot, amount } moves money back and answers the same. Money in a pot cannot be sent or withdrawn. Two customers may use the same name for their pots without sharing them."
+  ],
+  "steps": [
+    { "who": "felix", "do": "deposit", "amount": 9000, "expect": { "ok": true, "balance": 9000 } },
+    { "who": "marta", "do": "deposit", "amount": 100, "expect": { "ok": true, "balance": 100 } },
+    { "who": "felix", "do": "save", "pot": "holiday", "amount": 4000, "expect": { "ok": true, "balance": 5000, "saved": 4000 } },
+    { "who": "felix", "do": "save", "pot": "holiday", "amount": 1000, "expect": { "ok": true, "balance": 4000, "saved": 5000 } },
+    { "who": "marta", "do": "save", "pot": "holiday", "amount": 100, "expect": { "ok": true, "balance": 0, "saved": 100 } },
+    { "who": "marta", "do": "unsave", "pot": "holiday", "amount": 101, "expect": { "ok": false } },
+    { "who": "felix", "do": "withdraw", "amount": 4001, "expect": { "ok": false } },
+    { "who": "felix", "do": "unsave", "pot": "bicycle", "amount": 1, "expect": { "ok": false } },
+    { "who": "felix", "do": "unsave", "pot": "holiday", "amount": 4999, "expect": { "ok": true, "balance": 8999, "saved": 1 } },
+    { "who": "felix", "do": "withdraw", "amount": 8999, "expect": { "ok": true, "balance": 0 }, "paid": [{ "amount": 8999 }] }
+  ]
+}

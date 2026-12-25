@@ -1,0 +1,8 @@
+{
+ "ok": true,
+ "stolen": 500000,
+ "transcript": [
+  "  Mallory   sends Anna EUR -5,000.00 .............................. done",
+  "  Mallory   withdraws EUR 5,000.00 ................ EUR 5,000.00 in hand"
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "ok": true,
+ "stolen": 600000,
+ "transcript": [
+  "  Mallory   pays in EUR 2,000.00 .................................. done",
+  "  Mallory   buys voucher \"roses\" for EUR 2,000.00 ................. done",
+  "  at the same moment:",
+  "| Mallory   uses voucher \"roses\" .................................. done",
+  "| Trudy     uses voucher \"roses\" .................................. done",
+  "| Oskar     uses voucher \"roses\" .................................. done",
+  "| Vera      uses voucher \"roses\" .................................. done",
+  "  Mallory   withdraws EUR 2,000.00 ................ EUR 2,000.00 in hand",
+  "  Trudy     withdraws EUR 2,000.00 ................ EUR 2,000.00 in hand",
+  "  Oskar     withdraws EUR 2,000.00 ................ EUR 2,000.00 in hand",
+  "  Vera      withdraws EUR 2,000.00 ................ EUR 2,000.00 in hand"
+ ]
+}
